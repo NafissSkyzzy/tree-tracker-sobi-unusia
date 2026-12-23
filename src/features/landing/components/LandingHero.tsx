@@ -14,13 +14,14 @@ import sparkleSvg from '@/assets/kv/sparkle.svg'
 import vineTopLeftSvg from '@/assets/kv/vine-top-left.svg'
 import vineTopRightSvg from '@/assets/kv/vine-top-right.svg'
 import { EVENT_INFO } from '../constants/eventContent'
+import heroPlantingIllustration from '@/assets/kv/hero-planting-illustration.png'
 
 export function LandingHero() {
   return (
     <section
       id="beranda"
       aria-label="Aksi Sobat Bumi UNUSIA 2026"
-      className="tt-hero flex min-h-[calc(100svh-3.5rem)] flex-col justify-center px-4 py-8 sm:px-6 sm:py-12 lg:min-h-[calc(100svh-4rem)] lg:items-center lg:justify-center lg:px-8 lg:py-12"
+      className="tt-hero flex min-h-[calc(100svh-3.5rem)] flex-col justify-start px-4 pt-14 pb-10 sm:px-6 sm:py-8 lg:min-h-[calc(100svh-4rem)] lg:items-center lg:justify-center lg:px-8 lg:py-12"
     >
       {/* Subtle 12-ray sunburst from FigCraft Banner 4:2 */}
       <img
@@ -114,7 +115,7 @@ export function LandingHero() {
         className="pointer-events-none absolute -bottom-8 right-0 hidden w-48 select-none opacity-80 lg:block xl:w-72"
       />
 
-      <div className="relative z-10 mx-auto flex w-full max-w-5xl flex-col items-center text-center">
+      <div className="relative z-10 mx-auto flex w-full max-w-5xl flex-col items-center text-center lg:scale-[1.02]">
         {/* Official UNUSIA & Pertamina Foundation white transparent logos */}
         <div className="mb-5 flex flex-nowrap items-center justify-center gap-3.5 sm:mb-7 sm:gap-7 lg:mb-10 lg:gap-9">
           <img
@@ -123,7 +124,7 @@ export function LandingHero() {
             width={459}
             height={97}
             fetchPriority="high"
-            className="h-5 w-auto max-w-[44%] object-contain sm:h-8 sm:max-w-none lg:h-11"
+            className="h-7 w-auto max-w-[44%] object-contain sm:h-8 sm:max-w-none lg:h-11"
           />
           <span className="h-4 w-px shrink-0 bg-[#fffdeb]/40 sm:h-6" aria-hidden="true" />
           <img
@@ -135,6 +136,16 @@ export function LandingHero() {
             className="h-5 w-auto max-w-[40%] object-contain sm:h-8 sm:max-w-none lg:h-11"
           />
         </div>
+
+        {/* Mobile-only planting illustration */}
+<div className="my-3 flex w-full justify-center lg:hidden">
+  <img
+    src={heroPlantingIllustration}
+    alt=""
+    aria-hidden="true"
+    className="h-auto w-full max-w-[340px] object-contain"
+  />
+</div>
 
         {/* Double-stroke Fredoka sticker headline */}
         <div className="relative flex w-full items-center justify-center">
