@@ -16,77 +16,64 @@ export function ParticipantDetailDrawer({
       open={participant !== null}
       title="Detail Peserta"
       side="right"
-      className="max-w-lg"
+      className="max-w-md"
       onClose={onClose}
     >
       {participant ? (
-        <div className="space-y-6 p-5">
+        <div className="space-y-5 p-5">
           <section aria-label="Identitas peserta" className="space-y-3 border-b border-border pb-4">
-            <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
-              <div className="min-w-0 sm:col-span-2">
-                <dt className="text-xs font-semibold text-ink-muted">Nama Peserta</dt>
-                <dd className="mt-0.5 break-words text-base font-semibold text-ink">
-                  {participant.fullName}
-                </dd>
-              </div>
-              <div className="min-w-0">
-                <dt className="text-xs font-semibold text-ink-muted">NIM</dt>
-                <dd className="mt-0.5 break-words font-mono text-xs text-ink">
-                  {participant.nim}
-                </dd>
-              </div>
-              <div className="min-w-0">
-                <dt className="text-xs font-semibold text-ink-muted">Program Studi</dt>
-                <dd className="mt-0.5 break-words text-ink">{participant.studyProgram}</dd>
-              </div>
-            </dl>
+            <div className="space-y-1">
+              <h3 className="break-words text-lg font-bold leading-snug text-ink">
+                {participant.fullName}
+              </h3>
+              <dl className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+                <div className="inline-flex items-center gap-1.5">
+                  <dt className="font-semibold text-ink-muted">NIM</dt>
+                  <dd className="font-mono text-ink">{participant.nim}</dd>
+                </div>
+                <div className="inline-flex items-center gap-1.5">
+                  <dt className="sr-only">Program Studi</dt>
+                  <dd className="text-ink-secondary">{participant.studyProgram}</dd>
+                </div>
+              </dl>
+            </div>
 
             {participant.nameVariants.length > 1 || participant.studyProgramVariants.length > 1 ? (
               <p className="rounded-[var(--radius-control)] border border-status-warning-border bg-status-warning-bg px-3 py-2 text-xs leading-5 text-status-warning">
-                Terdapat perbedaan penulisan nama atau program studi pada riwayat NIM ini. Nilai di
-                atas diambil dari kiriman terbaru.
+                Variasi penulisan nama atau program studi ditemukan. Menampilkan data kiriman
+                terbaru.
               </p>
             ) : null}
           </section>
 
           <section aria-label="Ringkasan status pohon">
             <dl
-              className={`grid divide-border rounded-[var(--radius-surface)] border border-border bg-canvas ${
-                participant.pendingTrees > 0
-                  ? 'grid-cols-2 sm:grid-cols-4 sm:divide-x'
-                  : 'grid-cols-3 divide-x'
+              className={`grid gap-2.5 ${
+                participant.pendingTrees > 0 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'
               }`}
             >
-              <div className="px-3 py-3 text-center">
-                <dt className="text-[0.6875rem] font-semibold text-ink-muted">Total Pohon</dt>
-                <dd className="mt-1 text-lg font-bold text-ink tabular-nums">
+              <div className="rounded-[var(--radius-control)] border border-border bg-canvas px-3 py-2.5">
+                <dt className="text-[0.6875rem] font-semibold text-ink-muted">Total</dt>
+                <dd className="mt-0.5 text-lg font-bold text-ink tabular-nums">
                   {participant.totalTrees}
                 </dd>
               </div>
-              <div
-                className={`px-3 py-3 text-center ${
-                  participant.pendingTrees > 0 ? 'border-l border-border sm:border-l-0' : ''
-                }`}
-              >
+              <div className="rounded-[var(--radius-control)] border border-border bg-forest-tint/60 px-3 py-2.5">
                 <dt className="text-[0.6875rem] font-semibold text-ink-muted">Terverifikasi</dt>
-                <dd className="mt-1 text-lg font-bold text-forest tabular-nums">
+                <dd className="mt-0.5 text-lg font-bold text-forest tabular-nums">
                   {participant.verifiedTrees}
                 </dd>
               </div>
-              <div
-                className={`px-3 py-3 text-center ${
-                  participant.pendingTrees > 0 ? 'border-t border-border sm:border-t-0' : ''
-                }`}
-              >
+              <div className="rounded-[var(--radius-control)] border border-border bg-canvas px-3 py-2.5">
                 <dt className="text-[0.6875rem] font-semibold text-ink-muted">Ditolak</dt>
-                <dd className="mt-1 text-lg font-bold text-status-error tabular-nums">
+                <dd className="mt-0.5 text-lg font-bold text-status-error tabular-nums">
                   {participant.rejectedTrees}
                 </dd>
               </div>
               {participant.pendingTrees > 0 ? (
-                <div className="border-l border-t border-border px-3 py-3 text-center sm:border-l-0 sm:border-t-0">
+                <div className="rounded-[var(--radius-control)] border border-status-warning-border bg-status-warning-bg px-3 py-2.5">
                   <dt className="text-[0.6875rem] font-semibold text-ink-muted">Menunggu</dt>
-                  <dd className="mt-1 text-lg font-bold text-status-warning tabular-nums">
+                  <dd className="mt-0.5 text-lg font-bold text-status-warning tabular-nums">
                     {participant.pendingTrees}
                   </dd>
                 </div>
@@ -94,13 +81,13 @@ export function ParticipantDetailDrawer({
             </dl>
           </section>
 
-          <section aria-labelledby="participant-history-heading" className="space-y-3">
+          <section aria-labelledby="participant-history-heading" className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <h3 id="participant-history-heading" className="text-sm font-semibold text-ink">
-                Riwayat dokumentasi
+                Riwayat Dokumentasi
               </h3>
               <span className="font-mono text-xs text-ink-muted tabular-nums">
-                {participant.trees.length} data
+                {participant.trees.length}
               </span>
             </div>
 
@@ -108,7 +95,7 @@ export function ParticipantDetailDrawer({
               {participant.trees.map((tree) => {
                 const statusMeta = TREE_STATUS_META[tree.status]
                 return (
-                  <li key={tree.id} className="space-y-2 px-4 py-3 text-sm">
+                  <li key={tree.id} className="space-y-1.5 px-3.5 py-3 text-sm">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="break-all font-mono text-xs font-medium text-ink">
                         {tree.trackingCode}
@@ -117,17 +104,17 @@ export function ParticipantDetailDrawer({
                         {statusMeta.label}
                       </Badge>
                     </div>
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-secondary">
-                      <span>{tree.speciesCommonName}</span>
-                      <span className="tabular-nums">{tree.plantedAt}</span>
+                    <div className="flex items-center justify-between gap-2 text-xs text-ink-secondary">
+                      <span className="font-semibold">{tree.speciesCommonName}</span>
+                      <span className="tabular-nums text-ink-muted">{tree.plantedAt}</span>
                     </div>
                   </li>
                 )
               })}
             </ul>
 
-            <p className="text-xs leading-5 text-ink-muted">
-              Pemeriksaan foto dan perubahan status dilakukan di menu Dokumentasi Pohon.
+            <p className="text-[0.6875rem] text-ink-muted">
+              Perubahan status dilakukan di menu Dokumentasi Pohon.
             </p>
           </section>
         </div>

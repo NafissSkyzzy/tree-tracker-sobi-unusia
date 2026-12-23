@@ -14,6 +14,7 @@ import {
   getAdminParticipantRecords,
   type AdminParticipantTreeRecord,
 } from '@/features/admin/api/treesAdminApi'
+import { AdminKpiGrid, type AdminKpiItem } from '@/features/admin/components/AdminKpiGrid'
 import { ParticipantDetailDrawer } from '@/features/admin/components/ParticipantDetailDrawer'
 import { ADMIN_LOAD_STATUS_META } from '@/features/admin/constants/statusMeta'
 import { useAdminQuery } from '@/features/admin/hooks/useAdminQuery'
@@ -105,24 +106,6 @@ export function AdminParticipantsPage() {
         cell: (row) => <span className="font-bold tabular-nums text-ink">{row.totalTrees}</span>,
       },
       {
-        key: 'verifiedTrees',
-        header: 'Terverifikasi',
-        align: 'right',
-        cell: (row) => <span className="font-semibold tabular-nums text-forest">{row.verifiedTrees}</span>,
-      },
-      {
-        key: 'rejectedTrees',
-        header: 'Ditolak',
-        align: 'right',
-        cell: (row) => (
-          <span
-            className={`tabular-nums ${row.rejectedTrees > 0 ? 'font-semibold text-status-error' : 'text-ink-muted'}`}
-          >
-            {row.rejectedTrees}
-          </span>
-        ),
-      },
-      {
         key: 'action',
         header: 'Aksi',
         align: 'right',
@@ -144,18 +127,17 @@ export function AdminParticipantsPage() {
     query.trim().length > 0 || studyProgramFilter !== 'all' || statusFilter !== 'all'
   const syncBadge = ADMIN_LOAD_STATUS_META[status]
 
-  const headerMeta =
-    status === 'synced'
-      ? hasFilter
-        ? `${filteredParticipants.length} dari ${participants.length} peserta unik`
-        : `${participants.length} peserta unik`
-      : undefined
+  const kpiItems: readonly AdminKpiItem[] = [
+    { label: 'Peserta Unik', value: stats.totalParticipants },
+    { label: 'Total Pohon', value: stats.totalTrees },
+    { label: 'Terverifikasi', value: stats.verifiedTrees, tone: 'forest' },
+    { label: 'Ditolak', value: stats.rejectedTrees, tone: 'error' },
+  ]
 
   return (
     <div className="space-y-5">
       <PageHeader
         title="Peserta"
-        meta={headerMeta}
         actions={
           <div className="flex flex-wrap items-center gap-2.5">
             {status !== 'synced' ? (
@@ -179,8 +161,17 @@ export function AdminParticipantsPage() {
         }
       />
 
-      <div className="space-y-3">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_15rem_13.5rem_auto] lg:items-end">
+      <AdminKpiGrid
+        ariaLabel="Ringkasan peserta dan pohon"
+        items={kpiItems}
+        status={status}
+      />
+
+      <section
+        aria-label="Pencarian dan filter peserta"
+        className="space-y-3 rounded-[var(--radius-surface)] border border-border bg-surface p-3.5 sm:p-4"
+      >
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_14rem_13rem_auto] lg:items-end">
           <FormField id="participants-search" label="Cari peserta">
             <div className="relative">
               <Search
@@ -193,7 +184,7 @@ export function AdminParticipantsPage() {
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Cari nama atau NIM"
+                placeholder="Nama atau NIM"
                 className="pl-9"
               />
             </div>
@@ -236,34 +227,40 @@ export function AdminParticipantsPage() {
           ) : null}
         </div>
 
-        <DataTable
-          caption="Daftar peserta unik berdasarkan NIM"
-          columns={columns}
-          rows={filteredParticipants}
-          getRowKey={(row) => row.nimKey}
-          isLoading={status === 'loading'}
-          loadingLabel="Memuat data peserta..."
-          errorMessage={status === 'error' ? errorMessage : null}
-          errorAction={
-            <Button variant="secondary" onClick={refresh}>
-              Coba lagi
+        {status === 'synced' && hasFilter ? (
+          <p className="border-t border-border pt-2.5 text-xs font-medium text-ink-muted tabular-nums">
+            Menampilkan {filteredParticipants.length} dari {participants.length} peserta
+          </p>
+        ) : null}
+      </section>
+
+      <DataTable
+        caption="Daftar peserta"
+        columns={columns}
+        rows={filteredParticipants}
+        getRowKey={(row) => row.nimKey}
+        isLoading={status === 'loading'}
+        loadingLabel="Memuat data peserta..."
+        errorMessage={status === 'error' ? errorMessage : null}
+        errorAction={
+          <Button variant="secondary" onClick={refresh}>
+            Coba lagi
+          </Button>
+        }
+        emptyTitle="Belum ada data"
+        emptyDescription={
+          hasFilter
+            ? 'Tidak ada peserta yang cocok dengan filter aktif.'
+            : 'Belum ada peserta yang tercatat.'
+        }
+        emptyAction={
+          hasFilter ? (
+            <Button variant="secondary" onClick={handleResetFilters}>
+              Atur ulang
             </Button>
-          }
-          emptyTitle="Belum ada data"
-          emptyDescription={
-            hasFilter
-              ? 'Tidak ada peserta yang cocok dengan pencarian atau filter aktif.'
-              : 'Belum ada peserta yang tercatat.'
-          }
-          emptyAction={
-            hasFilter ? (
-              <Button variant="secondary" onClick={handleResetFilters}>
-                Atur ulang
-              </Button>
-            ) : undefined
-          }
-        />
-      </div>
+          ) : undefined
+        }
+      />
 
       <ParticipantDetailDrawer
         participant={selectedParticipant}
