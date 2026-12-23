@@ -1,5 +1,8 @@
 import { lazy } from 'react'
 
+export const LandingPage = lazy(() =>
+  import('@/features/landing/pages/LandingPage').then((m) => ({ default: m.LandingPage })),
+)
 export const WorkspaceHubPage = lazy(() =>
   import('@/pages/WorkspaceHubPage').then((m) => ({ default: m.WorkspaceHubPage })),
 )

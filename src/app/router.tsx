@@ -11,27 +11,27 @@ import {
   AdminReviewPage,
   AdminSystemPage,
   DesignSystemPage,
+  LandingPage,
   NotFoundPage,
   ParticipantMapPage,
   ParticipantNewTreePage,
   ParticipantRecordsPage,
-  WorkspaceHubPage,
 } from './lazyPages'
 import { LazyRoute } from './LazyRoute'
 import { RootLayout } from './RootLayout'
 
 export const router = createBrowserRouter([
   {
+    path: '/',
+    element: (
+      <LazyRoute>
+        <LandingPage />
+      </LazyRoute>
+    ),
+  },
+  {
     element: <RootLayout />,
     children: [
-      {
-        path: '/',
-        element: (
-          <LazyRoute>
-            <WorkspaceHubPage />
-          </LazyRoute>
-        ),
-      },
       {
         path: '/design-system',
         element: (

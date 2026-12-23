@@ -1,0 +1,380 @@
+/* Scoped Tropical Canopy Sticker-Editorial styles for the public landing page (/).
+   Uses DESIGN.md tokens directly and relies on Fredoka, Nunito, and IBM Plex Mono loaded in src/index.css / src/main.tsx. */
+
+.tt-landing {
+  --tt-canopy-deep: #123d1b;
+  --tt-canopy-panel: #113f1c;
+  --tt-canopy-dark: #133f20;
+  --tt-forest: #164f20;
+  --tt-forest-hover: #103b27;
+  --tt-forest-active: #0b2a1c;
+  --tt-forest-mid: #20591f;
+  --tt-forest-card: #174b21;
+  --tt-forest-row: #205929;
+  --tt-forest-row-stroke: #4a8334;
+  --tt-forest-bright: #338026;
+  --tt-ray-green: #459c24;
+  --tt-sticker-rim: #298523;
+  --tt-botanical-stroke: #72ac3d;
+  --tt-panel-stroke: #80b949;
+  --tt-lime: #a8e72b;
+  --tt-lime-sticker: #b7e34f;
+  --tt-lime-bright: #c9f347;
+  --tt-cream: #fffdeb;
+  --tt-canvas: #f4f7ee;
+  --tt-surface: #ffffff;
+  --tt-forest-tint: #e8f4e5;
+  --tt-lime-tint: #eef8d2;
+  --tt-ink: #123d1b;
+  --tt-ink-secondary: #37523b;
+  --tt-ink-muted: #435e47;
+  --tt-border: #c8ddaa;
+  --tt-border-strong: #4b634e;
+  --tt-error: #8c2d19;
+  --tt-error-bg: #fbece8;
+  --tt-error-border: #d49588;
+  --tt-partner-red: #c50200;
+
+  min-height: 100dvh;
+  background-color: var(--tt-canvas);
+  color: var(--tt-ink);
+  font-family: "Nunito", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  overflow-x: clip;
+}
+
+.tt-display {
+  font-family: "Fredoka", ui-sans-serif, system-ui, sans-serif;
+}
+
+.tt-mono {
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+/* Sticky navigation using forest scrim (the single backdrop-filter element on the page). */
+.tt-nav {
+  background-color: rgba(18, 61, 27, 0.92);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-bottom: 1.5px solid rgba(149, 212, 58, 0.35);
+}
+
+.tt-nav-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.5rem 0.875rem;
+  border-radius: 10px;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--tt-cream);
+  text-decoration: none;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.tt-nav-link:hover {
+  background-color: rgba(201, 243, 71, 0.14);
+  color: var(--tt-lime-bright);
+}
+
+.tt-nav-link:focus-visible {
+  outline: 2px solid var(--tt-lime-bright);
+  outline-offset: 2px;
+}
+
+/* Banner 4:2 forest canopy hero gradient with center sunlight readability kept WCAG-safe. */
+.tt-hero {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 68% 62% at 50% 42%, rgba(69, 156, 36, 0.34), rgba(32, 89, 31, 0.18) 54%, transparent 78%),
+    radial-gradient(circle at 8% 12%, rgba(121, 194, 29, 0.28), transparent 42%),
+    linear-gradient(128deg, #10361a 0%, #123d1b 34%, #1a4f20 68%, #2a6e22 100%);
+}
+
+/* Dialek A: Expressive buttons, ribbons, and leaf metadata tiles. */
+.tt-ribbon {
+  border-radius: 28px 9px 28px 9px;
+  background-color: var(--tt-canopy-dark);
+  border: 2px solid #95d43a;
+  color: var(--tt-cream);
+  box-shadow: 0 4px 0 var(--tt-forest-active);
+}
+
+.tt-cta-lime,
+.tt-cta-cream,
+.tt-cta-forest,
+.tt-btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 48px;
+  border-radius: 14px;
+  padding: 0.7rem 1.35rem;
+  font-family: "Nunito", ui-sans-serif, system-ui, sans-serif;
+  font-weight: 900;
+  font-size: 0.9375rem;
+  line-height: 1.2;
+  text-decoration: none;
+  transition: transform 120ms ease, box-shadow 120ms ease, background-color 140ms ease, border-color 140ms ease;
+}
+
+.tt-cta-lime {
+  background-color: var(--tt-lime-bright);
+  color: var(--tt-canopy-deep);
+  border: 2px solid var(--tt-forest);
+  box-shadow: 0 4px 0 var(--tt-forest-active);
+}
+
+.tt-cta-lime:hover:not(:disabled) {
+  background-color: var(--tt-lime);
+}
+
+.tt-cta-lime:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 var(--tt-forest-active);
+}
+
+.tt-cta-cream {
+  background-color: var(--tt-cream);
+  color: var(--tt-forest);
+  border: 2px solid var(--tt-botanical-stroke);
+  box-shadow: 0 4px 0 var(--tt-forest-active);
+}
+
+.tt-cta-cream:hover:not(:disabled) {
+  background-color: var(--tt-lime-tint);
+  border-color: var(--tt-lime);
+}
+
+.tt-cta-cream:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 var(--tt-forest-active);
+}
+
+.tt-cta-forest {
+  background-color: var(--tt-forest);
+  color: var(--tt-cream);
+  border: 2px solid var(--tt-forest-hover);
+  box-shadow: 0 4px 0 var(--tt-forest-active);
+}
+
+.tt-cta-forest:hover:not(:disabled) {
+  background-color: var(--tt-forest-hover);
+}
+
+.tt-cta-forest:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 var(--tt-forest-active);
+}
+
+.tt-btn-outline {
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 800;
+  background-color: var(--tt-surface);
+  color: var(--tt-forest);
+  border: 1.5px solid var(--tt-border-strong);
+}
+
+.tt-btn-outline:hover:not(:disabled) {
+  border-color: var(--tt-forest);
+  background-color: var(--tt-forest-tint);
+}
+
+.tt-cta-lime:focus-visible,
+.tt-cta-cream:focus-visible,
+.tt-cta-forest:focus-visible,
+.tt-btn-outline:focus-visible {
+  outline: 2px solid var(--tt-lime-bright);
+  outline-offset: 2px;
+}
+
+.tt-btn-outline:focus-visible,
+.tt-cta-forest:focus-visible {
+  outline-color: var(--tt-forest);
+}
+
+.tt-leaf-tile {
+  border-radius: 28px 10px 28px 10px;
+  background-color: var(--tt-cream);
+  border: 2px solid var(--tt-botanical-stroke);
+  box-shadow: 0 4px 0 var(--tt-forest);
+}
+
+.tt-icon-disc {
+  display: inline-flex;
+  height: 2.75rem;
+  width: 2.75rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 2px solid var(--tt-forest);
+  background-color: var(--tt-lime);
+  color: var(--tt-forest);
+}
+
+.tt-sticker-tab {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 14px 5px 14px 5px;
+  background-color: var(--tt-lime-bright);
+  color: var(--tt-canopy-deep);
+  font-family: "Fredoka", ui-sans-serif, system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.3rem 0.8rem;
+}
+
+/* Dialek B: Calm, structured forest & cream panels for map, list, and process data. */
+.tt-panel-forest {
+  border-radius: 26px;
+  background-color: var(--tt-forest-card);
+  border: 2px solid var(--tt-panel-stroke);
+}
+
+.tt-panel-cream {
+  border-radius: 26px;
+  background-color: var(--tt-cream);
+  border: 2px solid var(--tt-panel-stroke);
+}
+
+.tt-step-row {
+  border-radius: 15px;
+  background-color: var(--tt-forest-row);
+  border: 1.5px solid var(--tt-forest-row-stroke);
+}
+
+.tt-step-num {
+  display: inline-flex;
+  min-width: 2.625rem;
+  height: 2.125rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background-color: var(--tt-lime-bright);
+  color: var(--tt-canopy-deep);
+  font-family: "Nunito", ui-sans-serif, system-ui, sans-serif;
+  font-weight: 900;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Species filter chips on forest panel (high contrast AA verified). */
+.tt-chip,
+.tt-chip-active {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  border-radius: 9999px;
+  padding: 0.45rem 0.875rem;
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.tt-chip {
+  background-color: var(--tt-forest-row);
+  color: var(--tt-cream);
+  border: 1.5px solid var(--tt-forest-row-stroke);
+  font-weight: 700;
+}
+
+.tt-chip:hover {
+  background-color: #276931;
+  border-color: var(--tt-lime);
+}
+
+.tt-chip-active {
+  background-color: var(--tt-lime-bright);
+  color: var(--tt-canopy-deep);
+  border: 2px solid var(--tt-canopy-deep);
+  font-weight: 900;
+}
+
+.tt-chip:focus-visible,
+.tt-chip-active:focus-visible {
+  outline: 2px solid var(--tt-lime-bright);
+  outline-offset: 2px;
+}
+
+.tt-tree-row {
+  display: flex;
+  min-height: 56px;
+  width: 100%;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-left: 4px solid transparent;
+  background-color: transparent;
+  padding: 0.75rem 1rem;
+  text-align: left;
+  color: var(--tt-ink);
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.tt-tree-row:hover {
+  background-color: var(--tt-forest-tint);
+}
+
+.tt-tree-row-active {
+  border-left-color: var(--tt-forest);
+  background-color: var(--tt-lime-tint);
+}
+
+.tt-tree-row:focus-visible {
+  outline: 2px solid var(--tt-forest);
+  outline-offset: -2px;
+}
+
+.tt-cta-band {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 64% 80% at 88% 20%, rgba(145, 198, 39, 0.24), transparent 62%),
+    linear-gradient(135deg, #123d1b 0%, #1a4f20 58%, #246323 100%);
+}
+
+.tt-cta-card {
+  border-radius: 28px 12px 28px 12px;
+  background-color: var(--tt-cream);
+  border: 3px solid var(--tt-botanical-stroke);
+  box-shadow: 0 6px 0 var(--tt-forest-active);
+}
+
+.tt-footer {
+  background-color: var(--tt-canopy-deep);
+  color: var(--tt-cream);
+  border-top: 2px solid rgba(128, 185, 73, 0.45);
+}
+
+.tt-partner-strip {
+  background-color: var(--tt-partner-red);
+  color: #ffffff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tt-nav-link,
+  .tt-cta-lime,
+  .tt-cta-cream,
+  .tt-cta-forest,
+  .tt-btn-outline,
+  .tt-chip,
+  .tt-chip-active,
+  .tt-tree-row {
+    transition: none;
+  }
+
+  .tt-cta-lime:active:not(:disabled),
+  .tt-cta-cream:active:not(:disabled),
+  .tt-cta-forest:active:not(:disabled) {
+    transform: none;
+  }
+}
