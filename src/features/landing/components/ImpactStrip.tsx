@@ -34,10 +34,10 @@ export function ImpactStrip({ status, pins, errorMessage, onRetry }: ImpactStrip
       value: renderMetric(pins.length),
       caption:
         status === 'synced'
-          ? 'Tercatat dan tampil di peta publik'
+          ? 'Tampil di peta publik'
           : status === 'loading'
-            ? 'Memuat data terkini...'
-            : 'Data belum dapat dimuat',
+            ? 'Memuat data...'
+            : 'Belum dapat dimuat',
       icon: Sprout,
     },
     {
@@ -45,10 +45,10 @@ export function ImpactStrip({ status, pins, errorMessage, onRetry }: ImpactStrip
       value: renderMetric(pins.length),
       caption:
         status === 'synced'
-          ? 'Satu pohon untuk satu catatan'
+          ? '1 pohon = 1 catatan'
           : status === 'loading'
-            ? 'Memuat data terkini...'
-            : 'Data belum dapat dimuat',
+            ? 'Memuat data...'
+            : 'Belum dapat dimuat',
       icon: FileCheck2,
     },
     {
@@ -57,11 +57,11 @@ export function ImpactStrip({ status, pins, errorMessage, onRetry }: ImpactStrip
       caption:
         status === 'synced'
           ? locationClusterCount > 0
-            ? 'Area titik GPS (radius sekitar 110 m)'
-            : 'Belum ada titik GPS tercatat'
+            ? 'Area GPS (~110 m)'
+            : 'Belum ada titik GPS'
           : status === 'loading'
-            ? 'Memuat data terkini...'
-            : 'Data belum dapat dimuat',
+            ? 'Memuat data...'
+            : 'Belum dapat dimuat',
       icon: MapPin,
     },
   ] as const
@@ -70,27 +70,35 @@ export function ImpactStrip({ status, pins, errorMessage, onRetry }: ImpactStrip
     <section
       aria-label="Ringkasan capaian penanaman"
       aria-busy={status === 'loading'}
-      className="relative z-20 mx-auto -mt-10 max-w-6xl px-4 sm:-mt-12 sm:px-6 lg:px-8"
+      className="relative z-20 mx-auto -mt-6 max-w-6xl px-3 sm:-mt-10 sm:px-6 md:-mt-12 lg:px-8"
     >
-      <dl className="grid grid-cols-1 gap-4 md:grid-cols-3 lg:gap-5">
+      <dl className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 sm:gap-3.5 lg:gap-5">
         {items.map((item) => {
           const Icon = item.icon
           return (
-            <div key={item.label} className="tt-leaf-tile flex items-center gap-4 px-5 py-4 sm:px-6 sm:py-5">
+            <div
+              key={item.label}
+              className="tt-leaf-tile flex items-center gap-3 px-3.5 py-2.5 sm:items-start sm:gap-3.5 sm:px-4 sm:py-4 lg:items-center lg:gap-4 lg:px-6 lg:py-5"
+            >
               <span className="tt-icon-disc" aria-hidden="true">
-                <Icon className="h-5 w-5" strokeWidth={2.25} />
+                <Icon className="h-[18px] w-[18px] sm:h-5 sm:w-5" strokeWidth={2.25} />
               </span>
-              <div className="min-w-0">
-                <dt className="text-xs font-extrabold tracking-[0.04em] uppercase text-[#37523b]">
+
+              <div className="min-w-0 flex-1 sm:flex sm:flex-col">
+                <dt className="text-[0.6875rem] font-extrabold leading-tight tracking-[0.03em] uppercase text-[#37523b] sm:text-xs sm:tracking-[0.04em]">
                   {item.label}
                 </dt>
-                <dd className="tt-display mt-0.5 text-[clamp(1.75rem,3vw,2.25rem)] font-bold leading-none text-[#123d1b] tabular-nums">
+                <dd className="tt-display mt-1 hidden text-[clamp(1.75rem,3vw,2.25rem)] font-bold leading-none text-[#123d1b] tabular-nums sm:block">
                   {item.value}
                 </dd>
-                <p className="mt-1 text-xs font-bold leading-snug text-[#435e47]">
+                <p className="mt-0.5 text-xs font-bold leading-snug text-[#435e47] sm:mt-1">
                   {item.caption}
                 </p>
               </div>
+
+              <dd className="tt-display shrink-0 text-[1.625rem] font-bold leading-none text-[#123d1b] tabular-nums sm:hidden">
+                {item.value}
+              </dd>
             </div>
           )
         })}
@@ -99,7 +107,7 @@ export function ImpactStrip({ status, pins, errorMessage, onRetry }: ImpactStrip
       {status === 'error' ? (
         <div
           role="alert"
-          className="mt-4 flex flex-col gap-3 rounded-2xl border-2 border-[#d49588] bg-[#fbece8] px-4 py-3 text-sm font-bold text-[#8c2d19] sm:flex-row sm:items-center sm:justify-between"
+          className="mt-3 flex flex-col gap-2.5 rounded-2xl border-2 border-[#d49588] bg-[#fbece8] px-4 py-3 text-xs font-bold text-[#8c2d19] sm:mt-4 sm:flex-row sm:items-center sm:justify-between sm:text-sm"
         >
           <span>{errorMessage ?? 'Gagal memuat ringkasan data pohon saat ini.'}</span>
           <button type="button" onClick={onRetry} className="tt-btn-outline shrink-0">

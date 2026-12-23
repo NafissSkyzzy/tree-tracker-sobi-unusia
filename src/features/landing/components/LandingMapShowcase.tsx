@@ -117,60 +117,64 @@ export function LandingMapShowcase({
 
   return (
     <section
+      id="tracking"
       aria-labelledby="peta-heading"
-      className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8"
+      className="scroll-mt-16 border-y border-[#c8ddaa] bg-[#eef8d2]/55 px-3 py-12 sm:scroll-mt-20 sm:px-6 sm:py-16 lg:px-8 lg:py-20"
     >
-      <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div className="max-w-2xl space-y-2">
-          <h2
-            id="peta-heading"
-            className="tt-display text-[clamp(1.625rem,3.4vw,2.375rem)] font-bold leading-tight text-[#123d1b]"
-          >
-            Sebaran pohon yang sudah terdokumentasi
-          </h2>
-          <p className="text-[0.9375rem] font-semibold leading-relaxed text-[#37523b] sm:text-base">
-            Pilih penanda di peta atau baris pada daftar untuk melihat jenis pohon, tanggal tanam,
-            dan koordinat lokasi.
-          </p>
-        </div>
+      <div className="mx-auto max-w-6xl">
+        <div className="mb-5 flex flex-col gap-3 sm:mb-7 md:mb-8 md:flex-row md:items-end md:justify-between md:gap-4">
+          <div className="min-w-0 max-w-2xl space-y-2">
+            <span className="tt-sticker-tab">Tree Tracker</span>
+            <h2
+              id="peta-heading"
+              className="tt-display text-[clamp(1.5rem,3.4vw,2.375rem)] font-bold leading-[1.12] text-[#123d1b] uppercase"
+            >
+              Pantau jejak penanaman
+            </h2>
+            <p className="text-[0.875rem] font-semibold leading-relaxed text-[#37523b] sm:text-base">
+              Lihat lokasi penanaman dan dokumentasi pohon sebagai bagian dari transparansi serta
+              pemantauan hasil aksi lingkungan.
+            </p>
+          </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => setFormat((prev) => (prev === 'DD' ? 'DMS' : 'DD'))}
-            className="tt-btn-outline"
-          >
-            Koordinat: <span className="tt-mono">{format}</span>
-          </button>
-          <button
-            type="button"
-            disabled={status === 'loading'}
-            onClick={onRetry}
-            className="tt-btn-outline disabled:opacity-60"
-          >
-            <RefreshCw
-              className={`h-4 w-4 ${status === 'loading' ? 'animate-spin' : ''}`}
-              aria-hidden="true"
-              strokeWidth={2.25}
-            />
-            <span>{status === 'loading' ? 'Memuat...' : 'Muat Ulang'}</span>
-          </button>
+          <div className="grid shrink-0 grid-cols-2 gap-2 sm:flex sm:flex-nowrap sm:items-center sm:gap-2.5">
+            <button
+              type="button"
+              onClick={() => setFormat((prev) => (prev === 'DD' ? 'DMS' : 'DD'))}
+              className="tt-btn-outline"
+            >
+              <span>Koordinat:</span>
+              <span className="tt-mono">{format}</span>
+            </button>
+            <button
+              type="button"
+              disabled={status === 'loading'}
+              onClick={onRetry}
+              className="tt-btn-outline disabled:opacity-60"
+            >
+              <RefreshCw
+                className={`h-4 w-4 shrink-0 ${status === 'loading' ? 'animate-spin' : ''}`}
+                aria-hidden="true"
+                strokeWidth={2.25}
+              />
+              <span>{status === 'loading' ? 'Memuat...' : 'Muat Ulang'}</span>
+            </button>
+          </div>
         </div>
-      </div>
 
       {/* Asymmetric split adapted from FigCraft SOSIALISASI (frame 793): forest panel + cream spotlight */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.32fr)_minmax(0,0.88fr)] lg:items-stretch">
+      <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1.32fr)_minmax(0,0.88fr)] lg:items-stretch">
         <div
           id="peta"
-          className="tt-panel-forest flex min-w-0 scroll-mt-20 flex-col gap-4 p-4 sm:p-5"
+          className="tt-panel-forest flex min-w-0 scroll-mt-16 flex-col gap-3 p-3 sm:scroll-mt-20 sm:gap-4 sm:p-5"
         >
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
             <span className="tt-sticker-tab">Peta Penanaman</span>
             <Link
               to="/map"
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-extrabold text-[#c9f347] underline underline-offset-4 hover:text-[#fffdeb] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c9f347]"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2 text-xs font-extrabold text-[#c9f347] underline underline-offset-4 hover:text-[#fffdeb] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c9f347]"
             >
-              <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" strokeWidth={2.25} />
+              <Maximize2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" strokeWidth={2.25} />
               <span>Buka layar penuh</span>
             </Link>
           </div>
@@ -178,7 +182,7 @@ export function LandingMapShowcase({
           <div
             role="tablist"
             aria-label="Filter jenis pohon"
-            className="flex flex-wrap items-center gap-2"
+            className="flex flex-wrap items-center gap-1.5 sm:gap-2"
           >
             {filterItems.map((item, index) => {
               const isSelected = speciesFilter === item.value
@@ -218,12 +222,12 @@ export function LandingMapShowcase({
             })}
           </div>
 
-          <div className="min-h-[340px] flex-1 overflow-hidden rounded-[18px] border border-[#80b949]/70 bg-[#f4f7ee]">
+          <div className="tt-map-frame flex-1 overflow-hidden rounded-[16px] border border-[#80b949]/70 bg-[#f4f7ee] sm:rounded-[18px]">
             {status === 'loading' ? (
               <div
                 role="status"
                 aria-live="polite"
-                className="flex h-[54dvh] min-h-[340px] max-h-[600px] flex-col items-center justify-center gap-3 px-6 text-center"
+                className="flex h-[270px] flex-col items-center justify-center gap-3 px-6 text-center md:h-[54dvh] md:min-h-[340px] md:max-h-[600px]"
               >
                 <Loader2
                   className="h-8 w-8 animate-spin text-[#164f20]"
@@ -235,7 +239,7 @@ export function LandingMapShowcase({
                 </p>
               </div>
             ) : status === 'error' ? (
-              <div className="flex h-[54dvh] min-h-[340px] max-h-[600px] items-center justify-center p-6">
+              <div className="flex h-[270px] items-center justify-center p-4 md:h-[54dvh] md:min-h-[340px] md:max-h-[600px] md:p-6">
                 <div
                   role="alert"
                   className="flex w-full max-w-md flex-col items-center rounded-2xl border-2 border-[#d49588] bg-[#fbece8] px-5 py-6 text-center"
@@ -257,7 +261,7 @@ export function LandingMapShowcase({
                 </div>
               </div>
             ) : filteredPins.length === 0 ? (
-              <div className="flex h-[54dvh] min-h-[340px] max-h-[600px] flex-col items-center justify-center px-6 text-center">
+              <div className="flex h-[270px] flex-col items-center justify-center px-5 text-center md:h-[54dvh] md:min-h-[340px] md:max-h-[600px] md:px-6">
                 <Compass
                   className="h-8 w-8 text-[#164f20]"
                   aria-hidden="true"
@@ -323,7 +327,7 @@ export function LandingMapShowcase({
         <aside
           id="daftar-pohon"
           aria-labelledby="daftar-pohon-heading"
-          className="tt-panel-cream flex min-w-0 scroll-mt-20 flex-col overflow-hidden p-4 sm:p-5"
+          className="tt-panel-cream flex min-w-0 scroll-mt-16 flex-col overflow-hidden p-3.5 sm:scroll-mt-20 sm:p-5"
         >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#c8ddaa] pb-3">
             <div className="space-y-1">
@@ -395,20 +399,20 @@ export function LandingMapShowcase({
             </p>
           )}
 
-          <div className="mt-3 min-h-[220px] flex-1 overflow-hidden">
+          <div className="mt-2.5 flex-1 overflow-hidden sm:mt-3">
             {status === 'loading' ? (
-              <div className="flex h-full min-h-[220px] flex-col items-center justify-center gap-2 text-center">
+              <div className="flex min-h-[140px] flex-col items-center justify-center gap-2 text-center lg:min-h-[220px]">
                 <Loader2 className="h-5 w-5 animate-spin text-[#164f20]" aria-hidden="true" />
                 <span className="text-sm font-bold text-[#37523b]">Memuat daftar pohon...</span>
               </div>
             ) : status === 'error' ? (
-              <div className="flex h-full min-h-[220px] flex-col items-center justify-center gap-2 px-4 text-center">
+              <div className="flex min-h-[120px] flex-col items-center justify-center gap-2 px-4 text-center lg:min-h-[220px]">
                 <p className="text-sm font-bold text-[#8c2d19]">
                   Daftar pohon belum tersedia saat ini.
                 </p>
               </div>
             ) : filteredPins.length === 0 ? (
-              <div className="flex h-full min-h-[220px] flex-col items-center justify-center gap-2 px-4 text-center">
+              <div className="flex min-h-[140px] flex-col items-center justify-center gap-2 px-4 text-center lg:min-h-[220px]">
                 <MapPin className="h-6 w-6 text-[#435e47]" aria-hidden="true" strokeWidth={2} />
                 <p className="text-sm font-bold text-[#37523b]">
                   {pins.length === 0
@@ -419,7 +423,7 @@ export function LandingMapShowcase({
             ) : (
               <ul
                 aria-label="Daftar pohon terverifikasi"
-                className="max-h-[420px] divide-y divide-[#c8ddaa] overflow-y-auto pr-1"
+                className="max-h-[300px] divide-y divide-[#c8ddaa] overflow-y-auto pr-1 sm:max-h-[380px] lg:max-h-[420px]"
               >
                 {filteredPins.map((pin) => {
                   const isSelected = pin.id === selectedPin?.id
@@ -460,15 +464,22 @@ export function LandingMapShowcase({
             )}
           </div>
 
-          <div className="mt-4 border-t border-[#c8ddaa] pt-3.5">
+          <div className="mt-4 flex flex-col gap-2 border-t border-[#c8ddaa] pt-3.5">
             <Link
               to="/participant/records"
               className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-[#4b634e] bg-white px-4 py-2 text-sm font-extrabold text-[#164f20] no-underline transition-colors hover:border-[#164f20] hover:bg-[#e8f4e5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#164f20]"
             >
               Cek Status dengan Kode Pelacakan
             </Link>
+            <Link
+              to="/participant/new"
+              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl px-4 py-2 text-xs font-extrabold text-[#164f20] underline underline-offset-4 hover:bg-[#eef8d2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#164f20]"
+            >
+              Peserta lapangan? Catat pohon baru
+            </Link>
           </div>
         </aside>
+      </div>
       </div>
     </section>
   )

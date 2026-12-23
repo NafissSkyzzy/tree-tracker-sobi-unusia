@@ -1,7 +1,8 @@
-/* Scoped Tropical Canopy Sticker-Editorial styles for the public landing page (/).
-   Uses DESIGN.md tokens directly and relies on Fredoka, Nunito, and IBM Plex Mono loaded in src/index.css / src/main.tsx. */
+/* Scoped Tropical Canopy Sticker-Editorial styles for the official event landing page (/).
+   All component classes sit inside @layer components so Tailwind v4 utilities always take precedence. */
 
-.tt-landing {
+.tt-landing,
+.tt-landing-overlay {
   --tt-canopy-deep: #123d1b;
   --tt-canopy-panel: #113f1c;
   --tt-canopy-dark: #133f20;
@@ -35,333 +36,547 @@
   --tt-error-border: #d49588;
   --tt-partner-red: #c50200;
 
+  font-family: "Nunito", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.tt-landing {
   min-height: 100dvh;
   background-color: var(--tt-canvas);
   color: var(--tt-ink);
-  font-family: "Nunito", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   overflow-x: clip;
 }
 
-.tt-display {
-  font-family: "Fredoka", ui-sans-serif, system-ui, sans-serif;
-}
+@layer components {
+  .tt-display {
+    font-family: "Fredoka", ui-sans-serif, system-ui, sans-serif;
+  }
 
-.tt-mono {
-  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-}
+  .tt-mono {
+    font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
 
-/* Sticky navigation using forest scrim (the single backdrop-filter element on the page). */
-.tt-nav {
-  background-color: rgba(18, 61, 27, 0.92);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border-bottom: 1.5px solid rgba(149, 212, 58, 0.35);
-}
+  /* Sticky navigation using forest scrim (the single backdrop-filter surface on the page). */
+  .tt-nav {
+    background-color: rgba(18, 61, 27, 0.96);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border-bottom: 1.5px solid rgba(149, 212, 58, 0.35);
+  }
 
-.tt-nav-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0.5rem 0.875rem;
-  border-radius: 10px;
-  font-size: 0.9375rem;
-  font-weight: 700;
-  color: var(--tt-cream);
-  text-decoration: none;
-  transition: background-color 140ms ease, color 140ms ease;
-}
+  .tt-nav-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0.5rem 0.75rem;
+    border-radius: 10px;
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--tt-cream);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
 
-.tt-nav-link:hover {
-  background-color: rgba(201, 243, 71, 0.14);
-  color: var(--tt-lime-bright);
-}
+  .tt-nav-link:hover {
+    background-color: rgba(201, 243, 71, 0.14);
+    color: var(--tt-lime-bright);
+  }
 
-.tt-nav-link:focus-visible {
-  outline: 2px solid var(--tt-lime-bright);
-  outline-offset: 2px;
-}
+  .tt-nav-link:focus-visible {
+    outline: 2px solid var(--tt-lime-bright);
+    outline-offset: 2px;
+  }
 
-/* Banner 4:2 forest canopy hero gradient with center sunlight readability kept WCAG-safe. */
-.tt-hero {
-  position: relative;
-  overflow: hidden;
-  background:
-    radial-gradient(ellipse 68% 62% at 50% 42%, rgba(69, 156, 36, 0.34), rgba(32, 89, 31, 0.18) 54%, transparent 78%),
-    radial-gradient(circle at 8% 12%, rgba(121, 194, 29, 0.28), transparent 42%),
-    linear-gradient(128deg, #10361a 0%, #123d1b 34%, #1a4f20 68%, #2a6e22 100%);
-}
+  /* Overlay navigation drawer (fixed, never shifts page layout). */
+  .tt-overlay-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background-color: rgba(8, 28, 13, 0.68);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 220ms ease, visibility 220ms ease;
+  }
 
-/* Dialek A: Expressive buttons, ribbons, and leaf metadata tiles. */
-.tt-ribbon {
-  border-radius: 28px 9px 28px 9px;
-  background-color: var(--tt-canopy-dark);
-  border: 2px solid #95d43a;
-  color: var(--tt-cream);
-  box-shadow: 0 4px 0 var(--tt-forest-active);
-}
+  .tt-overlay-backdrop[data-open="true"] {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
 
-.tt-cta-lime,
-.tt-cta-cream,
-.tt-cta-forest,
-.tt-btn-outline {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  min-height: 48px;
-  border-radius: 14px;
-  padding: 0.7rem 1.35rem;
-  font-family: "Nunito", ui-sans-serif, system-ui, sans-serif;
-  font-weight: 900;
-  font-size: 0.9375rem;
-  line-height: 1.2;
-  text-decoration: none;
-  transition: transform 120ms ease, box-shadow 120ms ease, background-color 140ms ease, border-color 140ms ease;
-}
+  .tt-overlay-drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 70;
+    display: flex;
+    width: min(19.5rem, 86vw);
+    flex-direction: column;
+    background-color: var(--tt-canopy-deep);
+    color: var(--tt-cream);
+    border-left: 2px solid rgba(149, 212, 58, 0.5);
+    box-shadow: -8px 0 28px rgba(8, 28, 13, 0.45);
+    transform: translateX(100%);
+    visibility: hidden;
+    pointer-events: none;
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), visibility 240ms ease;
+  }
 
-.tt-cta-lime {
-  background-color: var(--tt-lime-bright);
-  color: var(--tt-canopy-deep);
-  border: 2px solid var(--tt-forest);
-  box-shadow: 0 4px 0 var(--tt-forest-active);
-}
+  .tt-overlay-drawer[data-open="true"] {
+    transform: translateX(0);
+    visibility: visible;
+    pointer-events: auto;
+  }
 
-.tt-cta-lime:hover:not(:disabled) {
-  background-color: var(--tt-lime);
-}
+  /* Expressive Banner 4:2 forest canopy hero gradient with safe center contrast. */
+  .tt-hero {
+    position: relative;
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse 72% 62% at 50% 42%, rgba(69, 156, 36, 0.34), rgba(32, 89, 31, 0.16) 54%, transparent 78%),
+      radial-gradient(circle at 10% 10%, rgba(121, 194, 29, 0.28), transparent 44%),
+      linear-gradient(128deg, #0e3017 0%, #123d1b 36%, #1a4f20 70%, #2a6e22 100%);
+  }
 
-.tt-cta-lime:active:not(:disabled) {
-  transform: translateY(2px);
-  box-shadow: 0 2px 0 var(--tt-forest-active);
-}
+  /* Deep forest band used for Misi 600 Pohon, Tujuan Kegiatan, and Closing. */
+  .tt-forest-band {
+    position: relative;
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse 58% 65% at 82% 24%, rgba(145, 198, 39, 0.22), transparent 64%),
+      linear-gradient(135deg, #10361a 0%, #123d1b 45%, #1d5522 100%);
+    color: var(--tt-cream);
+  }
 
-.tt-cta-cream {
-  background-color: var(--tt-cream);
-  color: var(--tt-forest);
-  border: 2px solid var(--tt-botanical-stroke);
-  box-shadow: 0 4px 0 var(--tt-forest-active);
-}
+  /* Double-stroke Fredoka sticker headline */
 
-.tt-cta-cream:hover:not(:disabled) {
-  background-color: var(--tt-lime-tint);
-  border-color: var(--tt-lime);
-}
-
-.tt-cta-cream:active:not(:disabled) {
-  transform: translateY(2px);
-  box-shadow: 0 2px 0 var(--tt-forest-active);
-}
-
-.tt-cta-forest {
-  background-color: var(--tt-forest);
-  color: var(--tt-cream);
-  border: 2px solid var(--tt-forest-hover);
-  box-shadow: 0 4px 0 var(--tt-forest-active);
-}
-
-.tt-cta-forest:hover:not(:disabled) {
-  background-color: var(--tt-forest-hover);
-}
-
-.tt-cta-forest:active:not(:disabled) {
-  transform: translateY(2px);
-  box-shadow: 0 2px 0 var(--tt-forest-active);
-}
-
-.tt-btn-outline {
-  min-height: 44px;
-  padding: 0.5rem 1rem;
-  font-size: 0.875rem;
-  font-weight: 800;
-  background-color: var(--tt-surface);
-  color: var(--tt-forest);
-  border: 1.5px solid var(--tt-border-strong);
-}
-
-.tt-btn-outline:hover:not(:disabled) {
-  border-color: var(--tt-forest);
-  background-color: var(--tt-forest-tint);
-}
-
-.tt-cta-lime:focus-visible,
-.tt-cta-cream:focus-visible,
-.tt-cta-forest:focus-visible,
-.tt-btn-outline:focus-visible {
-  outline: 2px solid var(--tt-lime-bright);
-  outline-offset: 2px;
-}
-
-.tt-btn-outline:focus-visible,
-.tt-cta-forest:focus-visible {
-  outline-color: var(--tt-forest);
-}
-
-.tt-leaf-tile {
-  border-radius: 28px 10px 28px 10px;
-  background-color: var(--tt-cream);
-  border: 2px solid var(--tt-botanical-stroke);
-  box-shadow: 0 4px 0 var(--tt-forest);
-}
-
-.tt-icon-disc {
-  display: inline-flex;
-  height: 2.75rem;
-  width: 2.75rem;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  border-radius: 9999px;
-  border: 2px solid var(--tt-forest);
-  background-color: var(--tt-lime);
-  color: var(--tt-forest);
-}
-
-.tt-sticker-tab {
-  display: inline-flex;
-  align-items: center;
-  border-radius: 14px 5px 14px 5px;
-  background-color: var(--tt-lime-bright);
-  color: var(--tt-canopy-deep);
-  font-family: "Fredoka", ui-sans-serif, system-ui, sans-serif;
-  font-weight: 700;
-  font-size: 0.75rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  padding: 0.3rem 0.8rem;
-}
-
-/* Dialek B: Calm, structured forest & cream panels for map, list, and process data. */
-.tt-panel-forest {
-  border-radius: 26px;
-  background-color: var(--tt-forest-card);
-  border: 2px solid var(--tt-panel-stroke);
-}
-
-.tt-panel-cream {
-  border-radius: 26px;
-  background-color: var(--tt-cream);
-  border: 2px solid var(--tt-panel-stroke);
-}
-
-.tt-step-row {
-  border-radius: 15px;
-  background-color: var(--tt-forest-row);
-  border: 1.5px solid var(--tt-forest-row-stroke);
-}
-
-.tt-step-num {
-  display: inline-flex;
-  min-width: 2.625rem;
-  height: 2.125rem;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  border-radius: 9999px;
-  background-color: var(--tt-lime-bright);
-  color: var(--tt-canopy-deep);
-  font-family: "Nunito", ui-sans-serif, system-ui, sans-serif;
-  font-weight: 900;
-  font-size: 0.8125rem;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Species filter chips on forest panel (high contrast AA verified). */
-.tt-chip,
-.tt-chip-active {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-height: 44px;
-  border-radius: 9999px;
-  padding: 0.45rem 0.875rem;
-  font-size: 0.8125rem;
-  line-height: 1.2;
-  white-space: nowrap;
-  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
-}
-
-.tt-chip {
-  background-color: var(--tt-forest-row);
-  color: var(--tt-cream);
-  border: 1.5px solid var(--tt-forest-row-stroke);
-  font-weight: 700;
-}
-
-.tt-chip:hover {
-  background-color: #276931;
-  border-color: var(--tt-lime);
-}
-
-.tt-chip-active {
-  background-color: var(--tt-lime-bright);
-  color: var(--tt-canopy-deep);
-  border: 2px solid var(--tt-canopy-deep);
-  font-weight: 900;
-}
-
-.tt-chip:focus-visible,
-.tt-chip-active:focus-visible {
-  outline: 2px solid var(--tt-lime-bright);
-  outline-offset: 2px;
-}
-
-.tt-tree-row {
+/* Hero headline — bold, compact, and clearly dominant */
+.tt-event-headline {
   display: flex;
-  min-height: 56px;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.02em;
   width: 100%;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem;
-  border-left: 4px solid transparent;
-  background-color: transparent;
-  padding: 0.75rem 1rem;
-  text-align: left;
-  color: var(--tt-ink);
-  transition: background-color 140ms ease, border-color 140ms ease;
+  font-family: "Fredoka", ui-sans-serif, system-ui, sans-serif;
+  font-weight: 700;
+  font-size: clamp(2.5rem, 10.2vw, 5.3rem);
+  line-height: 0.98;
+  letter-spacing: -0.025em;
+  text-transform: uppercase;
+  text-align: center;
 }
 
-.tt-tree-row:hover {
-  background-color: var(--tt-forest-tint);
+.tt-event-headline-line {
+  display: inline-block;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.075em #154b1f;
+  text-shadow:
+    0 3px 0 #0b2912,
+    0 5px 0 rgba(11, 41, 18, 0.55);
+  filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.18));
 }
 
-.tt-tree-row-active {
-  border-left-color: var(--tt-forest);
-  background-color: var(--tt-lime-tint);
+@media (min-width: 640px) {
+  .tt-event-headline {
+    gap: 0.04em;
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+  }
+
+  .tt-event-headline-line {
+    -webkit-text-stroke: 0.085em #154b1f;
+    text-shadow:
+      0 4px 0 #0b2912,
+      0 6px 0 rgba(11, 41, 18, 0.55);
+  }
 }
 
-.tt-tree-row:focus-visible {
-  outline: 2px solid var(--tt-forest);
-  outline-offset: -2px;
+.tt-headline-cream {
+  color: #fffdeb;
 }
 
-.tt-cta-band {
-  position: relative;
-  overflow: hidden;
-  background:
-    radial-gradient(ellipse 64% 80% at 88% 20%, rgba(145, 198, 39, 0.24), transparent 62%),
-    linear-gradient(135deg, #123d1b 0%, #1a4f20 58%, #246323 100%);
+.tt-headline-lime {
+  color: #c9f347;
 }
 
-.tt-cta-card {
-  border-radius: 28px 12px 28px 12px;
-  background-color: var(--tt-cream);
-  border: 3px solid var(--tt-botanical-stroke);
-  box-shadow: 0 6px 0 var(--tt-forest-active);
-}
+  /* Expressive event metadata chip inside hero. */
+  .tt-hero-fact {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    border-radius: 9999px;
+    border: 1.5px solid rgba(168, 231, 43, 0.72);
+    background-color: rgba(17, 63, 28, 0.88);
+    padding: 0.35rem 0.8rem;
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 0.025em;
+    color: var(--tt-cream);
+    white-space: nowrap;
+  }
 
-.tt-footer {
-  background-color: var(--tt-canopy-deep);
-  color: var(--tt-cream);
-  border-top: 2px solid rgba(128, 185, 73, 0.45);
-}
+  @media (min-width: 640px) {
+    .tt-hero-fact {
+      padding: 0.45rem 0.95rem;
+      font-size: 0.8125rem;
+    }
+  }
 
-.tt-partner-strip {
-  background-color: var(--tt-partner-red);
-  color: #ffffff;
+  /* Action buttons */
+  .tt-cta-lime,
+  .tt-cta-cream,
+  .tt-cta-forest,
+  .tt-btn-outline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    min-height: 44px;
+    border-radius: 12px;
+    padding: 0.625rem 1.125rem;
+    font-family: "Nunito", ui-sans-serif, system-ui, sans-serif;
+    font-weight: 900;
+    font-size: 0.875rem;
+    line-height: 1.2;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: transform 120ms ease, box-shadow 120ms ease, background-color 140ms ease, border-color 140ms ease;
+  }
+
+  @media (min-width: 640px) {
+    .tt-cta-lime,
+    .tt-cta-cream,
+    .tt-cta-forest {
+      min-height: 48px;
+      border-radius: 14px;
+      padding: 0.72rem 1.4rem;
+      font-size: 0.9375rem;
+    }
+  }
+
+  .tt-cta-lime {
+    background-color: var(--tt-lime-bright);
+    color: var(--tt-canopy-deep);
+    border: 2px solid var(--tt-forest);
+    box-shadow: 0 3px 0 var(--tt-forest-active);
+  }
+
+  @media (min-width: 640px) {
+    .tt-cta-lime {
+      box-shadow: 0 4px 0 var(--tt-forest-active);
+    }
+  }
+
+  .tt-cta-lime:hover:not(:disabled) {
+    background-color: var(--tt-lime);
+  }
+
+  .tt-cta-lime:active:not(:disabled) {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 var(--tt-forest-active);
+  }
+
+  .tt-cta-cream {
+    background-color: var(--tt-cream);
+    color: var(--tt-forest);
+    border: 2px solid var(--tt-botanical-stroke);
+    box-shadow: 0 3px 0 var(--tt-forest-active);
+  }
+
+  @media (min-width: 640px) {
+    .tt-cta-cream {
+      box-shadow: 0 4px 0 var(--tt-forest-active);
+    }
+  }
+
+  .tt-cta-cream:hover:not(:disabled) {
+    background-color: var(--tt-lime-tint);
+    border-color: var(--tt-lime);
+  }
+
+  .tt-cta-cream:active:not(:disabled) {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 var(--tt-forest-active);
+  }
+
+  .tt-cta-forest {
+    background-color: var(--tt-forest);
+    color: var(--tt-cream);
+    border: 2px solid var(--tt-forest-hover);
+    box-shadow: 0 3px 0 var(--tt-forest-active);
+  }
+
+  .tt-cta-forest:hover:not(:disabled) {
+    background-color: var(--tt-forest-hover);
+  }
+
+  .tt-cta-forest:active:not(:disabled) {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 var(--tt-forest-active);
+  }
+
+  .tt-btn-outline {
+    min-height: 44px;
+    padding: 0.5rem 0.875rem;
+    font-size: 0.8125rem;
+    font-weight: 800;
+    background-color: var(--tt-surface);
+    color: var(--tt-forest);
+    border: 1.5px solid var(--tt-border-strong);
+  }
+
+  @media (min-width: 640px) {
+    .tt-btn-outline {
+      padding: 0.5rem 1rem;
+      font-size: 0.875rem;
+    }
+  }
+
+  .tt-btn-outline:hover:not(:disabled) {
+    border-color: var(--tt-forest);
+    background-color: var(--tt-forest-tint);
+  }
+
+  .tt-cta-lime:focus-visible,
+  .tt-cta-cream:focus-visible {
+    outline: 2px solid var(--tt-lime-bright);
+    outline-offset: 2px;
+  }
+
+  .tt-btn-outline:focus-visible,
+  .tt-cta-forest:focus-visible {
+    outline: 2px solid var(--tt-forest);
+    outline-offset: 2px;
+  }
+
+  /* Organic leaf shapes & sticker tabs */
+  .tt-leaf-tile {
+    border-radius: 22px 8px 22px 8px;
+    background-color: var(--tt-cream);
+    border: 2px solid var(--tt-botanical-stroke);
+    box-shadow: 0 3px 0 var(--tt-forest);
+  }
+
+  @media (min-width: 640px) {
+    .tt-leaf-tile {
+      border-radius: 28px 10px 28px 10px;
+      box-shadow: 0 4px 0 var(--tt-forest);
+    }
+  }
+
+  .tt-icon-disc {
+    display: inline-flex;
+    height: 2.35rem;
+    width: 2.35rem;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    border: 2px solid var(--tt-forest);
+    background-color: var(--tt-lime);
+    color: var(--tt-forest);
+  }
+
+  @media (min-width: 640px) {
+    .tt-icon-disc {
+      height: 2.75rem;
+      width: 2.75rem;
+    }
+  }
+
+  .tt-sticker-tab {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 12px 5px 12px 5px;
+    background-color: var(--tt-lime-bright);
+    color: var(--tt-canopy-deep);
+    font-family: "Fredoka", ui-sans-serif, system-ui, sans-serif;
+    font-weight: 700;
+    font-size: 0.6875rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 0.28rem 0.75rem;
+  }
+
+  @media (min-width: 640px) {
+    .tt-sticker-tab {
+      border-radius: 14px 5px 14px 5px;
+      font-size: 0.75rem;
+      padding: 0.3rem 0.85rem;
+    }
+  }
+
+  /* Quiet structured surfaces for data, timeline, and map sections */
+  .tt-panel-forest {
+    border-radius: 20px;
+    background-color: var(--tt-forest-card);
+    border: 2px solid var(--tt-panel-stroke);
+  }
+
+  .tt-panel-cream {
+    border-radius: 20px;
+    background-color: var(--tt-cream);
+    border: 2px solid var(--tt-panel-stroke);
+  }
+
+  @media (min-width: 640px) {
+    .tt-panel-forest,
+    .tt-panel-cream {
+      border-radius: 26px;
+    }
+  }
+
+  .tt-species-card {
+    border-radius: 18px;
+    background-color: rgba(255, 253, 235, 0.96);
+    border: 2px solid var(--tt-panel-stroke);
+    color: var(--tt-ink);
+  }
+
+  .tt-goal-card {
+    border-radius: 20px;
+    background-color: var(--tt-forest-row);
+    border: 1.5px solid var(--tt-forest-row-stroke);
+    color: var(--tt-cream);
+  }
+
+  /* Keep landing map comfortable to scroll past on phones without modifying shared VerifiedTreeMap. */
+  @media (max-width: 767px) {
+    .tt-map-frame > div {
+      height: clamp(270px, 44dvh, 340px);
+      min-height: 270px;
+      max-height: 340px;
+    }
+  }
+
+  .tt-step-num {
+    display: inline-flex;
+    min-width: 2.35rem;
+    height: 2rem;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    border: 2px solid var(--tt-forest);
+    background-color: var(--tt-lime-bright);
+    color: var(--tt-canopy-deep);
+    font-family: "Nunito", ui-sans-serif, system-ui, sans-serif;
+    font-weight: 900;
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (min-width: 640px) {
+    .tt-step-num {
+      min-width: 2.75rem;
+      height: 2.25rem;
+      font-size: 0.8125rem;
+    }
+  }
+
+  /* Species filter chips inside dark tracking panel. */
+  .tt-chip,
+  .tt-chip-active {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 44px;
+    border-radius: 9999px;
+    padding: 0.4rem 0.75rem;
+    font-size: 0.75rem;
+    line-height: 1.2;
+    white-space: nowrap;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  }
+
+  @media (min-width: 640px) {
+    .tt-chip,
+    .tt-chip-active {
+      gap: 0.4rem;
+      padding: 0.45rem 0.875rem;
+      font-size: 0.8125rem;
+    }
+  }
+
+  .tt-chip {
+    background-color: var(--tt-forest-row);
+    color: var(--tt-cream);
+    border: 1.5px solid var(--tt-forest-row-stroke);
+    font-weight: 700;
+  }
+
+  .tt-chip:hover {
+    background-color: #276931;
+    border-color: var(--tt-lime);
+  }
+
+  .tt-chip-active {
+    background-color: var(--tt-lime-bright);
+    color: var(--tt-canopy-deep);
+    border: 2px solid var(--tt-canopy-deep);
+    font-weight: 900;
+  }
+
+  .tt-chip:focus-visible,
+  .tt-chip-active:focus-visible {
+    outline: 2px solid var(--tt-lime-bright);
+    outline-offset: 2px;
+  }
+
+  .tt-tree-row {
+    display: flex;
+    min-height: 52px;
+    width: 100%;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    border-left: 4px solid transparent;
+    background-color: transparent;
+    padding: 0.65rem 0.75rem;
+    text-align: left;
+    color: var(--tt-ink);
+    transition: background-color 140ms ease, border-color 140ms ease;
+  }
+
+  @media (min-width: 640px) {
+    .tt-tree-row {
+      min-height: 56px;
+      padding: 0.75rem 1rem;
+    }
+  }
+
+  .tt-tree-row:hover {
+    background-color: var(--tt-forest-tint);
+  }
+
+  .tt-tree-row-active {
+    border-left-color: var(--tt-forest);
+    background-color: var(--tt-lime-tint);
+  }
+
+  .tt-tree-row:focus-visible {
+    outline: 2px solid var(--tt-forest);
+    outline-offset: -2px;
+  }
+
+  .tt-footer {
+    background-color: var(--tt-canopy-deep);
+    color: var(--tt-cream);
+    border-top: 2px solid rgba(128, 185, 73, 0.45);
+  }
+
+  .tt-partner-strip {
+    background-color: var(--tt-partner-red);
+    color: #ffffff;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .tt-nav-link,
+  .tt-overlay-backdrop,
+  .tt-overlay-drawer,
   .tt-cta-lime,
   .tt-cta-cream,
   .tt-cta-forest,

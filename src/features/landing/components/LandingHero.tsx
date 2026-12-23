@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Calendar, MapPin } from 'lucide-react'
 import bananaLeftSvg from '@/assets/kv/banana-left.svg'
 import bananaRightSvg from '@/assets/kv/banana-right.svg'
 import canopyTopLeftSvg from '@/assets/kv/canopy-top-left.svg'
@@ -13,14 +13,14 @@ import radialRaysSvg from '@/assets/kv/radial-rays.svg'
 import sparkleSvg from '@/assets/kv/sparkle.svg'
 import vineTopLeftSvg from '@/assets/kv/vine-top-left.svg'
 import vineTopRightSvg from '@/assets/kv/vine-top-right.svg'
-import { StickerDisplayWordmark } from './StickerDisplayWordmark'
+import { EVENT_INFO } from '../constants/eventContent'
 
 export function LandingHero() {
   return (
     <section
       id="beranda"
-      aria-label="Tree Tracker Sobat Bumi"
-      className="tt-hero px-4 pb-20 pt-10 sm:px-6 sm:pb-24 sm:pt-12 lg:px-8 lg:pb-28 lg:pt-14"
+      aria-label="Aksi Sobat Bumi UNUSIA 2026"
+      className="tt-hero px-4 pb-12 pt-7 sm:px-6 sm:pb-16 sm:pt-12 lg:px-8 lg:pb-20 lg:pt-14"
     >
       {/* Subtle 12-ray sunburst from FigCraft Banner 4:2 */}
       <img
@@ -29,17 +29,17 @@ export function LandingHero() {
         aria-hidden="true"
         width={1200}
         height={1200}
-        className="pointer-events-none absolute left-1/2 top-1/2 h-[720px] w-[720px] -translate-x-1/2 -translate-y-1/2 select-none object-cover opacity-35 sm:h-[1120px] sm:w-[1120px] lg:h-[1440px] lg:w-[1440px]"
+        className="pointer-events-none absolute left-1/2 top-1/2 h-[520px] w-[520px] -translate-x-1/2 -translate-y-1/2 select-none object-cover opacity-25 sm:h-[1120px] sm:w-[1120px] sm:opacity-35 lg:h-[1440px] lg:w-[1440px]"
       />
 
-      {/* Canopy silhouettes & tropical corner foliage strictly framing edges */}
+      {/* Original FigCraft tropical canopy foliage strictly framing outer corners */}
       <img
         src={canopyTopLeftSvg}
         alt=""
         aria-hidden="true"
         width={463}
         height={309}
-        className="pointer-events-none absolute -left-8 -top-6 hidden w-56 select-none opacity-80 sm:block lg:w-72"
+        className="pointer-events-none absolute -left-8 -top-6 hidden w-52 select-none opacity-80 sm:block lg:w-72"
       />
       <img
         src={canopyTopRightSvg}
@@ -55,7 +55,7 @@ export function LandingHero() {
         aria-hidden="true"
         width={302}
         height={246}
-        className="pointer-events-none absolute -left-4 -top-2 w-24 select-none opacity-90 sm:w-40 lg:w-52"
+        className="pointer-events-none absolute -left-3 -top-2 w-16 select-none opacity-75 sm:-left-4 sm:w-36 sm:opacity-90 lg:w-48"
       />
       <img
         src={vineTopRightSvg}
@@ -63,7 +63,7 @@ export function LandingHero() {
         aria-hidden="true"
         width={197}
         height={223}
-        className="pointer-events-none absolute -right-3 -top-2 w-20 select-none opacity-90 sm:w-32 lg:w-40"
+        className="pointer-events-none absolute -right-2 -top-2 w-14 select-none opacity-75 sm:-right-3 sm:w-28 sm:opacity-90 lg:w-40"
       />
       <img
         src={bananaLeftSvg}
@@ -71,7 +71,7 @@ export function LandingHero() {
         aria-hidden="true"
         width={192}
         height={543}
-        className="pointer-events-none absolute -bottom-16 -left-8 w-20 select-none opacity-90 sm:-left-6 sm:w-28 lg:w-36"
+        className="pointer-events-none absolute -bottom-10 -left-7 w-14 select-none opacity-65 sm:-bottom-16 sm:-left-6 sm:w-28 sm:opacity-90 lg:w-36"
       />
       <img
         src={bananaRightSvg}
@@ -79,7 +79,7 @@ export function LandingHero() {
         aria-hidden="true"
         width={207}
         height={605}
-        className="pointer-events-none absolute -bottom-16 -right-8 w-20 select-none opacity-90 sm:-right-6 sm:w-28 lg:w-40"
+        className="pointer-events-none absolute -bottom-10 -right-7 w-14 select-none opacity-65 sm:-bottom-16 sm:-right-6 sm:w-28 sm:opacity-90 lg:w-40"
       />
       <img
         src={fernLeftSvg}
@@ -103,7 +103,7 @@ export function LandingHero() {
         aria-hidden="true"
         width={404}
         height={220}
-        className="pointer-events-none absolute -bottom-8 left-0 hidden w-48 select-none opacity-80 lg:block xl:w-64"
+        className="pointer-events-none absolute -bottom-8 left-0 hidden w-44 select-none opacity-80 lg:block xl:w-64"
       />
       <img
         src={cornerLeavesRightSvg}
@@ -111,32 +111,32 @@ export function LandingHero() {
         aria-hidden="true"
         width={462}
         height={292}
-        className="pointer-events-none absolute -bottom-8 right-0 hidden w-52 select-none opacity-80 lg:block xl:w-72"
+        className="pointer-events-none absolute -bottom-8 right-0 hidden w-48 select-none opacity-80 lg:block xl:w-72"
       />
 
       <div className="relative z-10 mx-auto flex max-w-5xl flex-col items-center text-center">
-        {/* Official UNUSIA & Pertamina Foundation white logos from FigCraft SOBAT BUMI */}
-        <div className="mb-6 flex flex-wrap items-center justify-center gap-5 sm:mb-8 sm:gap-7">
+        {/* Official UNUSIA & Pertamina Foundation white transparent logos */}
+        <div className="mb-5 flex flex-nowrap items-center justify-center gap-3.5 sm:mb-7 sm:gap-7">
           <img
             src={logoUnusiaWhite}
             alt="Logo Universitas Nahdlatul Ulama Indonesia"
             width={459}
             height={97}
             fetchPriority="high"
-            className="h-7 w-auto object-contain sm:h-9"
+            className="h-5 w-auto max-w-[44%] object-contain sm:h-8 sm:max-w-none lg:h-9"
           />
-          <span className="h-6 w-px bg-[#fffdeb]/35" aria-hidden="true" />
+          <span className="h-4 w-px shrink-0 bg-[#fffdeb]/40 sm:h-6" aria-hidden="true" />
           <img
             src={logoPertaminaFoundationWhite}
             alt="Logo Pertamina Foundation"
             width={384}
             height={103}
             fetchPriority="high"
-            className="h-7 w-auto object-contain sm:h-9"
+            className="h-5 w-auto max-w-[40%] object-contain sm:h-8 sm:max-w-none lg:h-9"
           />
         </div>
 
-        {/* Two-layer SVG display sticker (1 of max 2 per page) */}
+        {/* Double-stroke Fredoka sticker headline */}
         <div className="relative flex w-full items-center justify-center">
           <img
             src={sparkleSvg}
@@ -144,37 +144,75 @@ export function LandingHero() {
             aria-hidden="true"
             width={46}
             height={46}
-            className="pointer-events-none mr-2 mb-10 hidden h-8 w-8 shrink-0 select-none md:block"
+            className="pointer-events-none mr-3 mb-10 hidden h-7 w-7 shrink-0 select-none md:block"
           />
-          <StickerDisplayWordmark />
+          <h1 className="tt-event-headline">
+            <span className="tt-event-headline-line tt-headline-cream">
+              AKSI SOBAT BUMI
+            </span>
+            <span className="tt-event-headline-line tt-headline-lime">
+              UNUSIA 2026
+            </span>
+          </h1>
           <img
             src={sparkleSvg}
             alt=""
             aria-hidden="true"
             width={46}
             height={46}
-            className="pointer-events-none ml-2 mt-12 hidden h-9 w-9 shrink-0 select-none md:block"
+            className="pointer-events-none ml-3 mt-12 hidden h-8 w-8 shrink-0 select-none md:block"
           />
         </div>
 
-        {/* Ribbon adapted from FigCraft Banner 4:2 node 1159 */}
-        <p className="tt-ribbon tt-display mt-5 inline-flex max-w-full flex-wrap items-center justify-center px-5 py-2 text-[0.8125rem] font-bold tracking-[0.04em] uppercase sm:mt-6 sm:px-7 sm:py-2.5 sm:text-base">
-          AKSI SOBAT BUMI &middot; UNUSIA 2026
+        <p className="mt-5 w-full max-w-[18rem] text-[0.4375rem] font-bold leading-[1.6] text-[#fffdeb] sm:mt-6 sm:max-w-2xl sm:text-[1.0625rem] sm:leading-[1.6]">
+          Aksi nyata kepedulian lingkungan melalui kegiatan penanaman pohon bersama mahasiswa dan
+          komunitas Sobat Bumi UNUSIA untuk menghadirkan ruang hijau yang lebih sehat.
         </p>
 
-        <p className="mt-5 max-w-2xl rounded-2xl bg-[#113f1c]/80 px-4 py-2.5 text-[0.9375rem] font-bold leading-relaxed text-[#fffdeb] sm:text-base">
-          Peta terbuka dan dokumentasi penanaman pohon berbasis foto lapangan serta koordinat GPS
-          perangkat, tanpa perlu membuat akun.
-        </p>
+        {/* Key event metadata pills */}
+        <ul
+          aria-label="Waktu dan lokasi acara"
+          className="mt-6 flex w-full flex-nowrap items-center justify-center gap-1 sm:mt-7 sm:gap-2.5"
+        >
+          <li className="tt-hero-fact min-w-0 gap-1 px-1.5 py-1 text-[0.5rem] tracking-normal sm:gap-2 sm:px-3.5 sm:py-2 sm:text-xs">
+            <Calendar className="h-3.5 w-3.5 shrink-0 text-[#c9f347]" aria-hidden="true" strokeWidth={2.25} />
+            <span>28 DES 2026</span>
+          </li>
+          <li className="tt-hero-fact min-w-0 gap-1 px-1.5 py-1 text-[0.5rem] tracking-normal sm:gap-2 sm:px-3.5 sm:py-2 sm:text-xs">
+  <MapPin
+    className="h-3.5 w-3.5 shrink-0 text-[#c9f347]"
+    aria-hidden="true"
+    strokeWidth={2.25}
+  />
+  <span>
+    {`${EVENT_INFO.venueName}, ${EVENT_INFO.venueArea}`.toUpperCase()}
+  </span>
+</li>
+        </ul>
 
-        <div className="mt-7 flex w-full flex-col items-stretch justify-center gap-3 sm:mt-8 sm:w-auto sm:flex-row sm:items-center sm:gap-4">
-          <Link to="/participant/new" className="tt-cta-lime px-6 py-3.5 text-base">
-            Dokumentasikan Pohon
-          </Link>
-          <a href="#peta" className="tt-cta-cream px-6 py-3.5 text-base">
-            Lihat Peta Penanaman
-          </a>
-        </div>
+        <div className="mt-7 flex w-full items-center justify-center gap-3 sm:mt-9 sm:gap-4">
+  <a
+    href="#tentang"
+    className="tt-cta-lime inline-flex w-fit items-center gap-1 !min-h-0 !rounded-lg !px-2 !py-1 text-[0.625rem] leading-none"
+  >
+    <span>Kenali Aksi Kami</span>
+    <svg viewBox="0 0 40 40" className="h-3.5 w-3.5 shrink-0" aria-hidden="true">
+      <circle cx="20" cy="20" r="20" fill="#123d1b" />
+      <path d="M11 20h17m-7-8 8 8-8 8" fill="none" stroke="#fffdeb" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  </a>
+
+  <a
+    href="#tracking"
+    className="tt-cta-cream inline-flex w-fit items-center gap-1 !min-h-0 !rounded-lg !px-2 !py-1 text-[0.625rem] leading-none"
+  >
+    <span>Cek Tracking</span>
+    <svg viewBox="0 0 40 40" className="h-3.5 w-3.5 shrink-0" aria-hidden="true">
+      <circle cx="20" cy="20" r="20" fill="#123d1b" />
+      <path d="M11 20h17m-7-8 8 8-8 8" fill="none" stroke="#fffdeb" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  </a>
+</div>
       </div>
     </section>
   )

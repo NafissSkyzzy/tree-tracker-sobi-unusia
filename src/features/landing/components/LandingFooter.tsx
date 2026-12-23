@@ -1,37 +1,73 @@
 import { Link } from 'react-router-dom'
-import logoPertaminaFoundationWhite from '@/assets/kv/logo-pertamina-foundation-white.png'
-import logoUnusiaWhite from '@/assets/kv/logo-unusia-white.png'
 import { BrandMark } from '@/components/ui'
+import { EVENT_INFO } from '../constants/eventContent'
 
 export function LandingFooter() {
   return (
     <footer className="tt-footer">
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
-        <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between">
-          <div className="max-w-sm space-y-3">
-            <BrandMark
-              className="text-[#c9f347] [&_svg]:text-[#c9f347]"
-              wordmarkClassName="tt-display text-base font-bold tracking-[0.06em] text-[#fffdeb]"
-            />
-            <p className="text-sm font-semibold leading-6 text-[#e8f4e5]">
-              Dokumentasi penanaman pohon digital Aksi Sobat Bumi UNUSIA 2026. Setiap titik yang
-              tampil di halaman ini berasal dari catatan terverifikasi.
+      <div className="mx-auto max-w-6xl px-4 py-9 sm:px-6 sm:py-12 lg:px-8">
+        <div className="flex flex-col gap-7 lg:flex-row lg:items-start lg:justify-between">
+          <div className="max-w-sm space-y-2.5">
+            <div className="inline-flex items-center gap-2">
+              <BrandMark
+                showWordmark={false}
+                className="text-[#c9f347] [&_svg]:h-5 [&_svg]:w-5 [&_svg]:text-[#c9f347]"
+              />
+              <span className="tt-display text-base font-bold tracking-[0.03em] text-[#fffdeb]">
+                Aksi Sobat Bumi <span className="text-[#c9f347]">UNUSIA 2026</span>
+              </span>
+            </div>
+            <p className="text-[0.8125rem] font-semibold leading-relaxed text-[#e8f4e5] sm:text-sm">
+              Halaman informasi resmi dan pemantauan penanaman 600 pohon di {EVENT_INFO.venueName},{' '}
+              {EVENT_INFO.venueArea}.
             </p>
           </div>
 
-          <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:gap-12">
-            <nav aria-label="Tautan cepat" className="space-y-2.5">
-              <h2 className="tt-display text-sm font-bold tracking-[0.04em] uppercase text-[#c9f347]">
-                Navigasi
+          <div className="grid grid-cols-2 gap-6 sm:flex sm:gap-14">
+            <nav aria-label="Bagian halaman" className="space-y-1.5">
+              <h2 className="tt-display text-xs font-bold tracking-[0.04em] uppercase text-[#c9f347] sm:text-sm">
+                Acara
               </h2>
-              <ul className="space-y-0.5 text-sm font-bold">
+              <ul className="space-y-0.5 text-[0.8125rem] font-bold sm:text-sm">
                 <li>
-                  <Link
-                    to="/participant/new"
+                  <a
+                    href="#tentang"
                     className="inline-flex min-h-[44px] items-center rounded-md px-1 text-[#fffdeb] no-underline hover:text-[#c9f347] hover:underline hover:underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c9f347]"
                   >
-                    Dokumentasikan Pohon
-                  </Link>
+                    Tentang
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="#misi-600"
+                    className="inline-flex min-h-[44px] items-center rounded-md px-1 text-[#fffdeb] no-underline hover:text-[#c9f347] hover:underline hover:underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c9f347]"
+                  >
+                    Misi 600 Pohon
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="#rundown"
+                    className="inline-flex min-h-[44px] items-center rounded-md px-1 text-[#fffdeb] no-underline hover:text-[#c9f347] hover:underline hover:underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c9f347]"
+                  >
+                    Rundown
+                  </a>
+                </li>
+              </ul>
+            </nav>
+
+            <nav aria-label="Layanan pemantauan" className="space-y-1.5">
+              <h2 className="tt-display text-xs font-bold tracking-[0.04em] uppercase text-[#c9f347] sm:text-sm">
+                Tree Tracker
+              </h2>
+              <ul className="space-y-0.5 text-[0.8125rem] font-bold sm:text-sm">
+                <li>
+                  <a
+                    href="#tracking"
+                    className="inline-flex min-h-[44px] items-center rounded-md px-1 text-[#fffdeb] no-underline hover:text-[#c9f347] hover:underline hover:underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c9f347]"
+                  >
+                    Pantau Jejak
+                  </a>
                 </li>
                 <li>
                   <Link
@@ -39,14 +75,6 @@ export function LandingFooter() {
                     className="inline-flex min-h-[44px] items-center rounded-md px-1 text-[#fffdeb] no-underline hover:text-[#c9f347] hover:underline hover:underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c9f347]"
                   >
                     Cek Kode Pelacakan
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    to="/map"
-                    className="inline-flex min-h-[44px] items-center rounded-md px-1 text-[#fffdeb] no-underline hover:text-[#c9f347] hover:underline hover:underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c9f347]"
-                  >
-                    Peta Layar Penuh
                   </Link>
                 </li>
                 <li>
@@ -59,49 +87,22 @@ export function LandingFooter() {
                 </li>
               </ul>
             </nav>
-
-            <div className="space-y-3">
-              <h2 className="tt-display text-sm font-bold tracking-[0.04em] uppercase text-[#c9f347]">
-                Penyelenggara
-              </h2>
-              <div className="flex flex-wrap items-center gap-5">
-                <img
-                  src={logoUnusiaWhite}
-                  alt="Logo Universitas Nahdlatul Ulama Indonesia"
-                  width={459}
-                  height={97}
-                  loading="lazy"
-                  className="h-7 w-auto object-contain"
-                />
-                <img
-                  src={logoPertaminaFoundationWhite}
-                  alt="Logo Pertamina Foundation"
-                  width={384}
-                  height={103}
-                  loading="lazy"
-                  className="h-7 w-auto object-contain"
-                />
-              </div>
-              <p className="text-xs font-semibold text-[#c8ddaa]">
-                Aksi Sobat Bumi &middot; Universitas Nahdlatul Ulama Indonesia 2026
-              </p>
-            </div>
           </div>
         </div>
 
-        {/* Official social identity strip echoing FigCraft SOSIALISASI & PENDAFTARAN PESERTA.
-            Partner red #C50200 is strictly reserved for Pertamina Foundation identity per DESIGN.md. */}
-        <div className="mt-10 flex flex-col items-center gap-2.5 border-t border-[#80b949]/30 pt-6">
+        {/* Official social identity strip (partner red #C50200 reserved strictly for Pertamina Foundation per DESIGN.md). */}
+        <div className="mt-8 flex flex-col items-center gap-2 border-t border-[#80b949]/30 pt-5 sm:mt-10 sm:gap-2.5 sm:pt-6">
           <p className="rounded-md bg-[#fffdeb] px-3.5 py-1 text-xs font-extrabold tracking-[0.02em] text-[#c50200]">
-            @sobatbumi_unusia
+            {EVENT_INFO.instagramHandle}
           </p>
-          <p className="tt-partner-strip flex flex-wrap items-center justify-center gap-x-4 gap-y-1 rounded-md px-4 py-1.5 text-center text-xs font-extrabold">
-            <span>Instagram: pertamina.foundation</span>
-            <span aria-hidden="true">&middot;</span>
-            <span>X: pertaminapf</span>
-            <span aria-hidden="true">&middot;</span>
-            <span>pertaminafoundation.org</span>
-          </p>
+          <ul
+            aria-label="Kanal resmi Pertamina Foundation"
+            className="tt-partner-strip flex max-w-full flex-wrap items-center justify-center gap-x-4 gap-y-1 rounded-md px-4 py-1.5 text-center text-[0.6875rem] font-extrabold leading-snug sm:text-xs"
+          >
+            <li>Instagram: {EVENT_INFO.pertaminaInstagram}</li>
+            <li>X: {EVENT_INFO.pertaminaX}</li>
+            <li>{EVENT_INFO.pertaminaWebsite}</li>
+          </ul>
         </div>
       </div>
     </footer>

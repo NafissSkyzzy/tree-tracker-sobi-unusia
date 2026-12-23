@@ -1,13 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getPublicTreePins } from '@/features/plantings/api/publicTreePinsApi'
 import type { PublicTreePin } from '@/types'
-import { ImpactStrip, type LandingDataStatus } from '../components/ImpactStrip'
+import { AboutEventSection } from '../components/AboutEventSection'
+import { CollaboratorsSection } from '../components/CollaboratorsSection'
+import { EventInfoSection } from '../components/EventInfoSection'
+import { GoalsSection } from '../components/GoalsSection'
+import { ImpactGallerySection } from '../components/ImpactGallerySection'
+import type { LandingDataStatus } from '../components/ImpactStrip'
 import { LandingFinalCta } from '../components/LandingFinalCta'
 import { LandingFooter } from '../components/LandingFooter'
 import { LandingHero } from '../components/LandingHero'
 import { LandingMapShowcase } from '../components/LandingMapShowcase'
 import { LandingNav } from '../components/LandingNav'
-import { PlantingProcessSection } from '../components/PlantingProcessSection'
+import { MissionTreesSection } from '../components/MissionTreesSection'
+import { RundownTimelineSection } from '../components/RundownTimelineSection'
 import '../styles/landingCanopy.css'
 
 export function LandingPage() {
@@ -52,7 +58,7 @@ export function LandingPage() {
 
   useEffect(() => {
     const previousTitle = document.title
-    document.title = 'Tree Tracker | Aksi Sobat Bumi UNUSIA 2026'
+    document.title = 'Aksi Sobat Bumi UNUSIA 2026 | Tree Tracker'
     return () => {
       document.title = previousTitle
     }
@@ -68,7 +74,12 @@ export function LandingPage() {
 
       <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
         <LandingHero />
-        <ImpactStrip
+        <AboutEventSection />
+        <MissionTreesSection status={status} pins={pins} />
+        <EventInfoSection />
+        <RundownTimelineSection />
+        <GoalsSection />
+        <ImpactGallerySection
           status={status}
           pins={pins}
           errorMessage={errorMessage}
@@ -80,7 +91,7 @@ export function LandingPage() {
           errorMessage={errorMessage}
           onRetry={handleRefresh}
         />
-        <PlantingProcessSection />
+        <CollaboratorsSection />
         <LandingFinalCta />
       </main>
 

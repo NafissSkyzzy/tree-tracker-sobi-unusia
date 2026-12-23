@@ -1,13 +1,25 @@
-/* Two-layer SVG sticker display wordmark adapted directly from FigCraft SOBAT BUMI
-   Banner 4:2 node 1153 ("Kontur · SOBAT BUMI" back rim + cream/lime front gradient).
-   This is the single sticker display SVG on the landing page (max 1-2 per page). */
+/* Two-layer sticker display wordmark adapted from FigCraft SOBAT BUMI Banner 4:2 node 1153.
+   - Mobile (< 640px): crisp clamp() two-layer Fredoka sticker for punchy smartphone proportions.
+   - Tablet/Desktop (>= 640px): exact two-layer SVG display sticker preserving desktop KV fidelity. */
 export function StickerDisplayWordmark() {
   return (
     <h1 className="mx-auto w-full max-w-[920px] select-none">
       <span className="sr-only">Tree Tracker Sobat Bumi</span>
+
+      <span aria-hidden="true" className="tt-sticker-mobile sm:hidden">
+        <span className="tt-sticker-line">
+          <span className="tt-sticker-line-rim">TREE TRACKER</span>
+          <span className="tt-sticker-line-face tt-sticker-face-cream">TREE TRACKER</span>
+        </span>
+        <span className="tt-sticker-line">
+          <span className="tt-sticker-line-rim">SOBAT BUMI</span>
+          <span className="tt-sticker-line-face tt-sticker-face-lime">SOBAT BUMI</span>
+        </span>
+      </span>
+
       <svg
         viewBox="0 0 1120 278"
-        className="block h-auto w-full overflow-visible"
+        className="hidden h-auto w-full overflow-visible sm:block"
         aria-hidden="true"
         role="presentation"
       >

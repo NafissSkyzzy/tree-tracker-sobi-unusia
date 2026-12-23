@@ -10,7 +10,10 @@ const PARTICIPANT_NAV = [
 
 export function ParticipantShell() {
   const { pathname } = useLocation()
-  const isFocusedFormRoute = pathname.replace(/\/+$/, '') === '/participant/new'
+  const normalizedPath = pathname.replace(/\/+$/, '')
+const isFocusedFormRoute = normalizedPath === '/participant/new'
+const isMapRoute = normalizedPath === '/participant/map'
+const isNavigationHidden = isFocusedFormRoute || isMapRoute
 
   return (
     <div className="flex min-h-dvh flex-col bg-canvas text-ink">
@@ -18,7 +21,7 @@ export function ParticipantShell() {
         Lewati ke konten utama
       </a>
 
-      {!isFocusedFormRoute ? (
+      {!isNavigationHidden ? (
         <header className="sticky top-0 z-30 border-b border-border bg-surface">
           <div className="mx-auto flex min-h-14 max-w-4xl items-center justify-between gap-3 px-4 sm:px-6 lg:max-w-5xl lg:px-8">
             <div className="flex min-w-0 items-center gap-3">
@@ -67,9 +70,9 @@ export function ParticipantShell() {
         tabIndex={-1}
         className={cn(
           'mx-auto w-full max-w-4xl flex-1 px-4 focus:outline-none sm:px-6 lg:max-w-5xl lg:px-8',
-          isFocusedFormRoute
-            ? 'pt-4 pb-[calc(2rem+env(safe-area-inset-bottom))] sm:pt-6 lg:py-8'
-            : 'pt-5 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:pt-7 lg:py-8',
+          isNavigationHidden
+  ? 'pt-4 pb-[calc(2rem+env(safe-area-inset-bottom))] sm:pt-6 lg:py-8'
+  : 'pt-5 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:pt-7 lg:py-8',
         )}
       >
         <Outlet />
