@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
-import { RefreshCw, Search } from 'lucide-react'
+import { RefreshCw, Search, X } from 'lucide-react'
 import {
   Badge,
   Button,
@@ -14,7 +14,6 @@ import {
   getAdminParticipantRecords,
   type AdminParticipantTreeRecord,
 } from '@/features/admin/api/treesAdminApi'
-import { AdminKpiGrid, type AdminKpiItem } from '@/features/admin/components/AdminKpiGrid'
 import { ParticipantDetailDrawer } from '@/features/admin/components/ParticipantDetailDrawer'
 import { ADMIN_LOAD_STATUS_META } from '@/features/admin/constants/statusMeta'
 import { useAdminQuery } from '@/features/admin/hooks/useAdminQuery'
@@ -87,7 +86,7 @@ export function AdminParticipantsPage() {
       {
         key: 'fullName',
         header: 'Nama Peserta',
-        cell: (row) => <span className="font-semibold text-ink">{row.fullName}</span>,
+        cell: (row) => <span className="font-bold text-ink">{row.fullName}</span>,
       },
       {
         key: 'nim',
@@ -103,7 +102,11 @@ export function AdminParticipantsPage() {
         key: 'totalTrees',
         header: 'Total Pohon',
         align: 'right',
-        cell: (row) => <span className="font-bold tabular-nums text-ink">{row.totalTrees}</span>,
+        cell: (row) => (
+          <span className="inline-flex min-w-[2rem] items-center justify-end font-bold tabular-nums text-ink">
+            {row.totalTrees}
+          </span>
+        ),
       },
       {
         key: 'action',
@@ -114,6 +117,7 @@ export function AdminParticipantsPage() {
             variant="secondary"
             aria-label={`Lihat detail ${row.fullName} (${row.nim})`}
             onClick={() => setSelectedNimKey(row.nimKey)}
+            className="px-3.5 text-xs font-bold"
           >
             Detail
           </Button>
@@ -127,11 +131,11 @@ export function AdminParticipantsPage() {
     query.trim().length > 0 || studyProgramFilter !== 'all' || statusFilter !== 'all'
   const syncBadge = ADMIN_LOAD_STATUS_META[status]
 
-  const kpiItems: readonly AdminKpiItem[] = [
-    { label: 'Peserta Unik', value: stats.totalParticipants },
-    { label: 'Total Pohon', value: stats.totalTrees },
-    { label: 'Terverifikasi', value: stats.verifiedTrees, tone: 'forest' },
-    { label: 'Ditolak', value: stats.rejectedTrees, tone: 'error' },
+  const kpiItems = [
+    { label: 'Peserta Unik', value: stats.totalParticipants, tone: 'default' as const },
+    { label: 'Total Pohon', value: stats.totalTrees, tone: 'default' as const },
+    { label: 'Terverifikasi', value: stats.verifiedTrees, tone: 'forest' as const },
+    { label: 'Ditolak', value: stats.rejectedTrees, tone: 'error' as const },
   ]
 
   return (
@@ -161,77 +165,147 @@ export function AdminParticipantsPage() {
         }
       />
 
-      <AdminKpiGrid
-        ariaLabel="Ringkasan peserta dan pohon"
-        items={kpiItems}
-        status={status}
-      />
+      {/* Compact single-strip KPI summary with hairline dividers */}
+      <section aria-label="Ringkasan peserta dan pohon" aria-busy={status === 'loading'}>
+        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-surface)] border border-border bg-border sm:grid-cols-4">
+          {kpiItems.map((item) => {
+            const displayValue =
+              status === 'loading'
+                ? 'Memuat'
+                : status === 'error'
+                  ? '-'
+                  : item.value.toLocaleString('id-ID')
 
+            const valueClass =
+              status !== 'synced'
+                ? 'text-sm font-semibold text-ink-muted'
+                : item.tone === 'forest'
+                  ? 'text-xl font-bold text-forest sm:text-2xl'
+                  : item.tone === 'error'
+                    ? 'text-xl font-bold text-status-error sm:text-2xl'
+                    : 'text-xl font-bold text-ink sm:text-2xl'
+
+            return (
+              <div
+                key={item.label}
+                className="flex flex-col justify-between bg-surface px-4 py-3 sm:px-5 sm:py-3.5"
+              >
+                <dt className="flex items-center justify-between gap-2 text-xs font-semibold text-ink-muted">
+                  <span className="truncate">{item.label}</span>
+                  {item.tone === 'forest' ? (
+                    <span
+                      aria-hidden="true"
+                      className="h-2 w-2 shrink-0 rounded-full bg-lime-bright ring-1 ring-forest"
+                    />
+                  ) : item.tone === 'error' ? (
+                    <span
+                      aria-hidden="true"
+                      className="h-2 w-2 shrink-0 rounded-full bg-status-error"
+                    />
+                  ) : null}
+                </dt>
+                <dd className={`mt-1 leading-tight tabular-nums ${valueClass}`}>
+                  {displayValue}
+                </dd>
+              </div>
+            )
+          })}
+        </dl>
+      </section>
+
+      {/* Unified search-first toolbar: dominant search row + compact filter row */}
       <section
         aria-label="Pencarian dan filter peserta"
-        className="space-y-3 rounded-[var(--radius-surface)] border border-border bg-surface p-3.5 sm:p-4"
+        className="overflow-hidden rounded-[var(--radius-surface)] border border-border bg-surface"
       >
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_14rem_13rem_auto] lg:items-end">
-          <FormField id="participants-search" label="Cari peserta">
+        <div className="p-3.5 sm:p-4">
+          <FormField id="participants-search" label="Cari nama atau NIM">
             <div className="relative">
               <Search
                 aria-hidden="true"
-                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
-                strokeWidth={1.75}
+                className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-ink-muted"
+                strokeWidth={2}
               />
               <Input
                 id="participants-search"
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Nama atau NIM"
-                className="pl-9"
+                placeholder="Ketik nama peserta atau NIM..."
+                className="min-h-[46px] bg-canvas/50 pl-10 pr-11 text-[0.9375rem] font-semibold focus:bg-surface"
               />
+              {query.length > 0 ? (
+                <button
+                  type="button"
+                  aria-label="Hapus pencarian"
+                  onClick={() => setQuery('')}
+                  className="absolute right-0.5 top-1/2 inline-flex h-[44px] w-[44px] -translate-y-1/2 items-center justify-center rounded-[var(--radius-control)] text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" strokeWidth={2} />
+                </button>
+              ) : null}
             </div>
           </FormField>
-
-          <FormField id="participants-study-program" label="Program Studi">
-            <Select
-              id="participants-study-program"
-              value={studyProgramFilter}
-              onChange={(event) => setStudyProgramFilter(event.target.value)}
-            >
-              <option value="all">Semua program studi</option>
-              {STUDY_PROGRAM_OPTIONS.map((program) => (
-                <option key={program} value={program}>
-                  {program}
-                </option>
-              ))}
-            </Select>
-          </FormField>
-
-          <FormField id="participants-status-filter" label="Status">
-            <Select
-              id="participants-status-filter"
-              value={statusFilter}
-              onChange={(event) => setStatusFilter(event.target.value as StatusFilter)}
-            >
-              <option value="all">Semua status</option>
-              <option value="has_verified">Memiliki Terverifikasi</option>
-              <option value="has_rejected">Memiliki Ditolak</option>
-              {stats.pendingTrees > 0 || statusFilter === 'has_pending' ? (
-                <option value="has_pending">Memiliki Menunggu Pemeriksaan</option>
-              ) : null}
-            </Select>
-          </FormField>
-
-          {hasFilter ? (
-            <Button variant="ghost" onClick={handleResetFilters} className="w-full sm:w-auto">
-              Atur ulang
-            </Button>
-          ) : null}
         </div>
 
-        {status === 'synced' && hasFilter ? (
-          <p className="border-t border-border pt-2.5 text-xs font-medium text-ink-muted tabular-nums">
-            Menampilkan {filteredParticipants.length} dari {participants.length} peserta
-          </p>
-        ) : null}
+        <div className="flex flex-col gap-3 border-t border-border bg-canvas/45 px-3.5 py-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:px-4">
+          <div className="grid grid-cols-1 gap-3 sm:flex sm:flex-wrap sm:items-end">
+            <FormField
+              id="participants-study-program"
+              label="Program Studi"
+              className="sm:w-56"
+            >
+              <Select
+                id="participants-study-program"
+                value={studyProgramFilter}
+                onChange={(event) => setStudyProgramFilter(event.target.value)}
+              >
+                <option value="all">Semua program studi</option>
+                {STUDY_PROGRAM_OPTIONS.map((program) => (
+                  <option key={program} value={program}>
+                    {program}
+                  </option>
+                ))}
+              </Select>
+            </FormField>
+
+            <FormField
+              id="participants-status-filter"
+              label="Status"
+              className="sm:w-52"
+            >
+              <Select
+                id="participants-status-filter"
+                value={statusFilter}
+                onChange={(event) => setStatusFilter(event.target.value as StatusFilter)}
+              >
+                <option value="all">Semua status</option>
+                <option value="has_verified">Memiliki Terverifikasi</option>
+                <option value="has_rejected">Memiliki Ditolak</option>
+                {stats.pendingTrees > 0 || statusFilter === 'has_pending' ? (
+                  <option value="has_pending">Memiliki Menunggu Pemeriksaan</option>
+                ) : null}
+              </Select>
+            </FormField>
+          </div>
+
+          {hasFilter ? (
+            <div className="flex flex-wrap items-center justify-between gap-2.5 sm:justify-end">
+              {status === 'synced' ? (
+                <p className="text-xs font-semibold text-ink-secondary tabular-nums">
+                  {filteredParticipants.length} dari {participants.length} peserta
+                </p>
+              ) : null}
+              <Button
+                variant="ghost"
+                onClick={handleResetFilters}
+                className="text-xs font-bold text-forest hover:bg-lime-tint"
+              >
+                Atur ulang
+              </Button>
+            </div>
+          ) : null}
+        </div>
       </section>
 
       <DataTable
