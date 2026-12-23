@@ -193,6 +193,18 @@
   }
 }
 
+@media (min-width: 1024px) {
+  .tt-event-headline {
+    font-size: clamp(5rem, 6.2vw, 6.5rem);
+    line-height: 1;
+    gap: 0.04em;
+  }
+
+  .tt-event-headline-line {
+    -webkit-text-stroke: 0.085em #154b1f;
+  }
+}
+
 .tt-headline-cream {
   color: #fffdeb;
 }

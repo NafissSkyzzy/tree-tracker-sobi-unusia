@@ -20,7 +20,7 @@ export function LandingHero() {
     <section
       id="beranda"
       aria-label="Aksi Sobat Bumi UNUSIA 2026"
-      className="tt-hero px-4 pb-12 pt-7 sm:px-6 sm:pb-16 sm:pt-12 lg:px-8 lg:pb-20 lg:pt-14"
+      className="tt-hero flex min-h-[calc(100svh-3.5rem)] flex-col justify-center px-4 py-8 sm:px-6 sm:py-12 lg:min-h-[calc(100svh-4rem)] lg:items-center lg:justify-center lg:px-8 lg:py-12"
     >
       {/* Subtle 12-ray sunburst from FigCraft Banner 4:2 */}
       <img
@@ -114,16 +114,16 @@ export function LandingHero() {
         className="pointer-events-none absolute -bottom-8 right-0 hidden w-48 select-none opacity-80 lg:block xl:w-72"
       />
 
-      <div className="relative z-10 mx-auto flex max-w-5xl flex-col items-center text-center">
+      <div className="relative z-10 mx-auto flex w-full max-w-5xl flex-col items-center text-center">
         {/* Official UNUSIA & Pertamina Foundation white transparent logos */}
-        <div className="mb-5 flex flex-nowrap items-center justify-center gap-3.5 sm:mb-7 sm:gap-7">
+        <div className="mb-5 flex flex-nowrap items-center justify-center gap-3.5 sm:mb-7 sm:gap-7 lg:mb-10 lg:gap-9">
           <img
             src={logoUnusiaWhite}
             alt="Logo Universitas Nahdlatul Ulama Indonesia"
             width={459}
             height={97}
             fetchPriority="high"
-            className="h-5 w-auto max-w-[44%] object-contain sm:h-8 sm:max-w-none lg:h-9"
+            className="h-5 w-auto max-w-[44%] object-contain sm:h-8 sm:max-w-none lg:h-11"
           />
           <span className="h-4 w-px shrink-0 bg-[#fffdeb]/40 sm:h-6" aria-hidden="true" />
           <img
@@ -132,7 +132,7 @@ export function LandingHero() {
             width={384}
             height={103}
             fetchPriority="high"
-            className="h-5 w-auto max-w-[40%] object-contain sm:h-8 sm:max-w-none lg:h-9"
+            className="h-5 w-auto max-w-[40%] object-contain sm:h-8 sm:max-w-none lg:h-11"
           />
         </div>
 
@@ -164,7 +164,7 @@ export function LandingHero() {
           />
         </div>
 
-        <p className="mt-5 w-full max-w-[18rem] text-[0.4375rem] font-bold leading-[1.6] text-[#fffdeb] sm:mt-6 sm:max-w-2xl sm:text-[1.0625rem] sm:leading-[1.6]">
+        <p className="mt-5 w-full max-w-[18rem] text-[0.4375rem] font-bold leading-[1.6] text-[#fffdeb] sm:mt-6 sm:max-w-2xl sm:text-[1.0625rem] sm:leading-[1.6] lg:mt-8 lg:max-w-4xl lg:text-xl lg:leading-relaxed">
           Aksi nyata kepedulian lingkungan melalui kegiatan penanaman pohon bersama mahasiswa dan
           komunitas Sobat Bumi UNUSIA untuk menghadirkan ruang hijau yang lebih sehat.
         </p>
@@ -172,9 +172,9 @@ export function LandingHero() {
         {/* Key event metadata pills */}
         <ul
           aria-label="Waktu dan lokasi acara"
-          className="mt-6 flex w-full flex-nowrap items-center justify-center gap-1 sm:mt-7 sm:gap-2.5"
+          className="mt-6 flex w-full flex-nowrap items-center justify-center gap-1 sm:mt-7 sm:gap-2.5 lg:mt-9"
         >
-          <li className="tt-hero-fact min-w-0 gap-1 px-1.5 py-1 text-[0.5rem] tracking-normal sm:gap-2 sm:px-3.5 sm:py-2 sm:text-xs">
+          <li className="tt-hero-fact min-w-0 gap-1 px-1.5 py-1 text-[0.5rem] tracking-normal sm:gap-2 sm:px-3.5 sm:py-2 sm:text-xs lg:gap-2.5 lg:px-5 lg:py-3 lg:text-sm">
             <Calendar className="h-3.5 w-3.5 shrink-0 text-[#c9f347]" aria-hidden="true" strokeWidth={2.25} />
             <span>28 DES 2026</span>
           </li>
@@ -190,13 +190,13 @@ export function LandingHero() {
 </li>
         </ul>
 
-        <div className="mt-7 flex w-full items-center justify-center gap-3 sm:mt-9 sm:gap-4">
+        <div className="mt-7 flex w-full items-center justify-center gap-3 sm:mt-9 sm:gap-4 lg:mt-10">
   <a
     href="#tentang"
-    className="tt-cta-lime inline-flex w-fit items-center gap-1 !min-h-0 !rounded-lg !px-2 !py-1 text-[0.625rem] leading-none"
+    className="tt-cta-lime inline-flex w-fit items-center gap-1 !min-h-0 !rounded-lg !px-2 !py-1 text-[0.625rem] leading-none sm:!min-h-[44px] sm:!rounded-xl sm:!px-5 sm:!py-3 sm:text-sm sm:gap-2 lg:!min-h-[52px] lg:!px-6 lg:!py-3.5 lg:text-base"
   >
     <span>Kenali Aksi Kami</span>
-    <svg viewBox="0 0 40 40" className="h-3.5 w-3.5 shrink-0" aria-hidden="true">
+    <svg viewBox="0 0 40 40" className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4 lg:h-5 lg:w-5" aria-hidden="true">
       <circle cx="20" cy="20" r="20" fill="#123d1b" />
       <path d="M11 20h17m-7-8 8 8-8 8" fill="none" stroke="#fffdeb" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
@@ -204,10 +204,10 @@ export function LandingHero() {
 
   <a
     href="#tracking"
-    className="tt-cta-cream inline-flex w-fit items-center gap-1 !min-h-0 !rounded-lg !px-2 !py-1 text-[0.625rem] leading-none"
+    className="tt-cta-cream inline-flex w-fit items-center gap-1 !min-h-0 !rounded-lg !px-2 !py-1 text-[0.625rem] leading-none sm:!min-h-[44px] sm:!rounded-xl sm:!px-5 sm:!py-3 sm:text-sm sm:gap-2 lg:!min-h-[52px] lg:!px-6 lg:!py-3.5 lg:text-base"
   >
     <span>Cek Tracking</span>
-    <svg viewBox="0 0 40 40" className="h-3.5 w-3.5 shrink-0" aria-hidden="true">
+    <svg viewBox="0 0 40 40" className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4 lg:h-5 lg:w-5" aria-hidden="true">
       <circle cx="20" cy="20" r="20" fill="#123d1b" />
       <path d="M11 20h17m-7-8 8 8-8 8" fill="none" stroke="#fffdeb" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
