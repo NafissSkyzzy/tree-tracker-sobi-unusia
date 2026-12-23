@@ -1,0 +1,165 @@
+@import "@fontsource/fredoka/600.css";
+@import "@fontsource/fredoka/700.css";
+@import "@fontsource/nunito/500.css";
+@import "@fontsource/nunito/600.css";
+@import "@fontsource/nunito/700.css";
+@import "@fontsource/nunito/800.css";
+@import "@fontsource/nunito/900.css";
+@import "tailwindcss";
+
+@theme {
+  --color-canvas: #f5f6f3;
+  --color-surface: #ffffff;
+  --color-surface-muted: #eceee9;
+  --color-cream: #fffdeb;
+  --color-lime: #a8e72b;
+  --color-lime-bright: #c9f347;
+  --color-lime-tint: #eef8d2;
+  --color-ink: #141a16;
+  --color-ink-secondary: #3f4b43;
+  --color-ink-muted: #536057;
+  --color-border: #d4d9d2;
+  --color-border-strong: #647068;
+  --color-forest: #174e35;
+  --color-forest-hover: #103b27;
+  --color-forest-active: #0b2a1c;
+  --color-forest-tint: #e6efea;
+  --color-status-warning: #7a4f01;
+  --color-status-warning-bg: #fbf3e1;
+  --color-status-warning-border: #c7a35a;
+  --color-status-error: #8c2d19;
+  --color-status-error-bg: #fbece8;
+  --color-status-error-border: #d49588;
+
+  --font-sans: "Schibsted Grotesk Variable", "Schibsted Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --radius-control: 0.25rem;
+  --radius-surface: 0.375rem;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    scroll-padding-top: 4.5rem;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Restore pointer affordance after Tailwind preflight resets buttons. */
+  a[href],
+  button,
+  summary,
+  select,
+  label[for],
+  label:has(> input[type="checkbox"], > input[type="radio"]),
+  [role="button"],
+  [role="link"],
+  [role="tab"],
+  [role="menuitem"],
+  [role="option"],
+  [role="switch"],
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="file"],
+  input[type="submit"],
+  input[type="button"],
+  input[type="reset"],
+  input[type="range"],
+  input[type="color"] {
+    cursor: pointer;
+  }
+
+  :disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-forest);
+    outline-offset: 2px;
+  }
+
+  .skip-link {
+    position: absolute;
+    left: 0.75rem;
+    top: -100%;
+    z-index: 60;
+    border-radius: var(--radius-control);
+    background-color: var(--color-ink);
+    color: var(--color-surface);
+    padding: 0.75rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .skip-link:focus {
+    top: 0.75rem;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Scoped Aksi Sobat Bumi UNUSIA 2026 tokens for AdminShell so non-admin pages stay unchanged. */
+  .admin-theme {
+    --color-canvas: #f4f7ee;
+    --color-surface: #ffffff;
+    --color-surface-muted: #edf2e4;
+    --color-cream: #fffdeb;
+    --color-lime: #a8e72b;
+    --color-lime-bright: #c9f347;
+    --color-lime-tint: #eef8d2;
+    --color-ink: #123d1b;
+    --color-ink-secondary: #37523b;
+    --color-ink-muted: #435e47;
+    --color-border: #c8ddaa;
+    --color-border-strong: #4b634e;
+    --color-forest: #164f20;
+    --color-forest-hover: #103b27;
+    --color-forest-active: #0b2a1c;
+    --color-forest-tint: #e8f4e5;
+    --color-status-warning: #7a4f01;
+    --color-status-warning-bg: #fbf3e1;
+    --color-status-warning-border: #c7a35a;
+    --color-status-error: #8c2d19;
+    --color-status-error-bg: #fbece8;
+    --color-status-error-border: #d49588;
+
+    --font-sans: "Nunito", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --radius-control: 0.5rem;
+    --radius-surface: 0.75rem;
+
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
+
+  .admin-theme :is(h1, h2, h3):not(.font-mono) {
+    font-family: "Fredoka", ui-sans-serif, system-ui, sans-serif;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
