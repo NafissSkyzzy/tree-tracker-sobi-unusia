@@ -26,3 +26,8 @@ export const MAX_PHOTO_SIZE_BYTES = 10 * 1024 * 1024
 
 // Maximum acceptable horizontal GPS accuracy in meters; adjust if field conditions require it.
 export const MAX_GPS_ACCURACY_METERS = 30
+
+// Fixed event planting date bounds synchronized across frontend, API, table CHECK, and submit_tree (WIB).
+export const PLANTED_AT_MIN_DATE = '2026-01-01'
+export const PLANTED_AT_MAX_DATE = '2026-12-28'
+export const PLANTED_AT_MIN_TIMESTAMP_ISO = '2026-01-01T00:00:00+07:00'

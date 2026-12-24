@@ -14,7 +14,10 @@ import sparkleSvg from '@/assets/kv/sparkle.svg'
 import vineTopLeftSvg from '@/assets/kv/vine-top-left.svg'
 import vineTopRightSvg from '@/assets/kv/vine-top-right.svg'
 import { EVENT_INFO } from '../constants/eventContent'
-import heroPlantingIllustration from '@/assets/kv/hero-planting-illustration.png'
+import heroPlantingIllustrationWebp from '@/assets/kv/hero-planting-illustration.webp'
+
+const TRANSPARENT_PIXEL_DATA_URI =
+  'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
 
 export function LandingHero() {
   return (
@@ -137,15 +140,28 @@ export function LandingHero() {
           />
         </div>
 
-        {/* Mobile-only planting illustration */}
-<div className="my-3 flex w-full justify-center lg:hidden">
-  <img
-    src={heroPlantingIllustration}
-    alt=""
-    aria-hidden="true"
-    className="h-auto w-full max-w-[340px] object-contain"
-  />
-</div>
+        {/* Mobile-only planting illustration (0 B fetched on desktop >= 1024px) */}
+        <div className="my-3 flex w-full justify-center lg:hidden">
+          <picture className="flex w-full justify-center">
+            <source
+              media="(max-width: 1023px)"
+              srcSet={heroPlantingIllustrationWebp}
+              type="image/webp"
+              width={1020}
+              height={667}
+            />
+            <img
+              src={TRANSPARENT_PIXEL_DATA_URI}
+              alt=""
+              aria-hidden="true"
+              width={1020}
+              height={667}
+              decoding="async"
+              fetchPriority="high"
+              className="h-auto w-full max-w-[340px] object-contain"
+            />
+          </picture>
+        </div>
 
         {/* Double-stroke Fredoka sticker headline */}
         <div className="relative flex w-full items-center justify-center">
@@ -175,7 +191,7 @@ export function LandingHero() {
           />
         </div>
 
-        <p className="mt-5 w-full max-w-[18rem] text-[0.4375rem] font-bold leading-[1.6] text-[#fffdeb] sm:mt-6 sm:max-w-2xl sm:text-[1.0625rem] sm:leading-[1.6] lg:mt-8 lg:max-w-4xl lg:text-xl lg:leading-relaxed">
+        <p className="mt-5 w-full max-w-md text-sm font-bold leading-[1.6] text-[#fffdeb] sm:mt-6 sm:max-w-2xl sm:text-[1.0625rem] sm:leading-[1.6] lg:mt-8 lg:max-w-4xl lg:text-xl lg:leading-relaxed">
           Aksi nyata kepedulian lingkungan melalui kegiatan penanaman pohon bersama mahasiswa dan
           komunitas Sobat Bumi UNUSIA untuk menghadirkan ruang hijau yang lebih sehat.
         </p>
@@ -183,47 +199,47 @@ export function LandingHero() {
         {/* Key event metadata pills */}
         <ul
           aria-label="Waktu dan lokasi acara"
-          className="mt-6 flex w-full flex-nowrap items-center justify-center gap-1 sm:mt-7 sm:gap-2.5 lg:mt-9"
+          className="mt-6 flex w-full flex-wrap items-center justify-center gap-2 sm:mt-7 sm:gap-2.5 lg:mt-9"
         >
-          <li className="tt-hero-fact min-w-0 gap-1 px-1.5 py-1 text-[0.5rem] tracking-normal sm:gap-2 sm:px-3.5 sm:py-2 sm:text-xs lg:gap-2.5 lg:px-5 lg:py-3 lg:text-sm">
+          <li className="tt-hero-fact min-w-0 gap-1.5 px-3 py-1.5 text-xs tracking-normal sm:gap-2 sm:px-3.5 sm:py-2 sm:text-xs lg:gap-2.5 lg:px-5 lg:py-3 lg:text-sm">
             <Calendar className="h-3.5 w-3.5 shrink-0 text-[#c9f347]" aria-hidden="true" strokeWidth={2.25} />
             <span>28 DES 2026</span>
           </li>
-          <li className="tt-hero-fact min-w-0 gap-1 px-1.5 py-1 text-[0.5rem] tracking-normal sm:gap-2 sm:px-3.5 sm:py-2 sm:text-xs">
-  <MapPin
-    className="h-3.5 w-3.5 shrink-0 text-[#c9f347]"
-    aria-hidden="true"
-    strokeWidth={2.25}
-  />
-  <span>
-    {`${EVENT_INFO.venueName}, ${EVENT_INFO.venueArea}`.toUpperCase()}
-  </span>
-</li>
+          <li className="tt-hero-fact min-w-0 max-w-full gap-1.5 whitespace-normal px-3 py-1.5 text-center text-xs tracking-normal sm:gap-2 sm:whitespace-nowrap sm:px-3.5 sm:py-2 sm:text-xs lg:gap-2.5 lg:px-5 lg:py-3 lg:text-sm">
+            <MapPin
+              className="h-3.5 w-3.5 shrink-0 text-[#c9f347]"
+              aria-hidden="true"
+              strokeWidth={2.25}
+            />
+            <span>
+              {`${EVENT_INFO.venueName}, ${EVENT_INFO.venueArea}`.toUpperCase()}
+            </span>
+          </li>
         </ul>
 
-        <div className="mt-7 flex w-full items-center justify-center gap-3 sm:mt-9 sm:gap-4 lg:mt-10">
-  <a
-    href="#tentang"
-    className="tt-cta-lime inline-flex w-fit items-center gap-1 !min-h-0 !rounded-lg !px-2 !py-1 text-[0.625rem] leading-none sm:!min-h-[44px] sm:!rounded-xl sm:!px-5 sm:!py-3 sm:text-sm sm:gap-2 lg:!min-h-[52px] lg:!px-6 lg:!py-3.5 lg:text-base"
-  >
-    <span>Kenali Aksi Kami</span>
-    <svg viewBox="0 0 40 40" className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4 lg:h-5 lg:w-5" aria-hidden="true">
-      <circle cx="20" cy="20" r="20" fill="#123d1b" />
-      <path d="M11 20h17m-7-8 8 8-8 8" fill="none" stroke="#fffdeb" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  </a>
+        <div className="mt-7 flex w-full flex-wrap items-center justify-center gap-3 sm:mt-9 sm:gap-4 lg:mt-10">
+          <a
+            href="#tentang"
+            className="tt-cta-lime min-h-[44px] rounded-xl px-4 py-2.5 text-sm sm:min-h-[48px] sm:gap-2 sm:px-5 sm:py-3 lg:min-h-[52px] lg:px-6 lg:py-3.5 lg:text-base"
+          >
+            <span>Kenali Aksi Kami</span>
+            <svg viewBox="0 0 40 40" className="h-4 w-4 shrink-0 lg:h-5 lg:w-5" aria-hidden="true">
+              <circle cx="20" cy="20" r="20" fill="#123d1b" />
+              <path d="M11 20h17m-7-8 8 8-8 8" fill="none" stroke="#fffdeb" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </a>
 
-  <a
-    href="#tracking"
-    className="tt-cta-cream inline-flex w-fit items-center gap-1 !min-h-0 !rounded-lg !px-2 !py-1 text-[0.625rem] leading-none sm:!min-h-[44px] sm:!rounded-xl sm:!px-5 sm:!py-3 sm:text-sm sm:gap-2 lg:!min-h-[52px] lg:!px-6 lg:!py-3.5 lg:text-base"
-  >
-    <span>Cek Tracking</span>
-    <svg viewBox="0 0 40 40" className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4 lg:h-5 lg:w-5" aria-hidden="true">
-      <circle cx="20" cy="20" r="20" fill="#123d1b" />
-      <path d="M11 20h17m-7-8 8 8-8 8" fill="none" stroke="#fffdeb" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  </a>
-</div>
+          <a
+            href="#tracking"
+            className="tt-cta-cream min-h-[44px] rounded-xl px-4 py-2.5 text-sm sm:min-h-[48px] sm:gap-2 sm:px-5 sm:py-3 lg:min-h-[52px] lg:px-6 lg:py-3.5 lg:text-base"
+          >
+            <span>Cek Tracking</span>
+            <svg viewBox="0 0 40 40" className="h-4 w-4 shrink-0 lg:h-5 lg:w-5" aria-hidden="true">
+              <circle cx="20" cy="20" r="20" fill="#123d1b" />
+              <path d="M11 20h17m-7-8 8 8-8 8" fill="none" stroke="#fffdeb" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </a>
+        </div>
       </div>
     </section>
   )

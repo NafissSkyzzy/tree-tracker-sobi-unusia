@@ -1,7 +1,10 @@
 import type { TreeSpecies, TreeStatus } from './planting'
 
-// Synced with supabase/migrations/20261223051905_init_tree_tracker.sql.
-// Direct INSERT/UPDATE on public.trees are revoked; use submit_tree and admin_set_tree_status RPCs.
+// Synced with Wave 3A migrations:
+//   - supabase/migrations/20261223051905_init_tree_tracker.sql
+//   - supabase/migrations/20261224093500_wave3_schema_security_and_indexes.sql
+//   - supabase/migrations/20261224093600_wave3_rpcs_idempotency_audit_and_wib.sql
+// Direct INSERT/UPDATE/DELETE on public.trees are revoked; use submit_tree and admin_set_tree_status RPCs.
 export interface Database {
   public: {
     Tables: {
@@ -41,6 +44,8 @@ export interface Database {
           review_note: string | null
           created_at: string
           updated_at: string
+          client_request_id: string | null
+          request_fingerprint: string | null
         }
         Insert: Record<string, never>
         Update: Record<string, never>
@@ -48,6 +53,34 @@ export interface Database {
           {
             foreignKeyName: 'trees_reviewed_by_fkey'
             columns: ['reviewed_by']
+            referencedRelation: 'admin_profiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      tree_status_audit_logs: {
+        Row: {
+          id: string
+          tree_id: string | null
+          tracking_code: string
+          admin_id: string | null
+          old_status: TreeStatus
+          new_status: TreeStatus
+          review_note: string | null
+          changed_at: string
+        }
+        Insert: Record<string, never>
+        Update: Record<string, never>
+        Relationships: [
+          {
+            foreignKeyName: 'tree_status_audit_logs_tree_id_fkey'
+            columns: ['tree_id']
+            referencedRelation: 'trees'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'tree_status_audit_logs_admin_id_fkey'
+            columns: ['admin_id']
             referencedRelation: 'admin_profiles'
             referencedColumns: ['id']
           },
@@ -73,6 +106,8 @@ export interface Database {
           p_planted_at: string
           p_photo_storage_path: string
           p_notes?: string | null
+          p_client_request_id?: string | null
+          p_photo_sha256?: string | null
         }
         Returns: {
           tracking_code: string
@@ -112,8 +147,28 @@ export interface Database {
           created_at: string
         }[]
       }
-      get_public_tree_pins: {
+      get_admin_display_names: {
         Args: Record<string, never>
+        Returns: {
+          id: string
+          display_name: string
+        }[]
+      }
+      get_admin_tree_stats: {
+        Args: Record<string, never>
+        Returns: {
+          total_trees: number
+          verified_trees: number
+          rejected_trees: number
+          pending_trees: number
+          unique_participants: number
+        }[]
+      }
+      get_public_tree_pins: {
+        Args: {
+          p_limit?: number
+          p_offset?: number
+        }
         Returns: {
           id: string
           species_common_name: TreeSpecies

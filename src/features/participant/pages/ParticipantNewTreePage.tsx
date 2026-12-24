@@ -14,6 +14,10 @@ import { z } from 'zod'
 import type { SubmitTreeResult, TreeStatus } from '@/types'
 import {
   clearUploadedPhotoPath,
+  computePhotoSha256,
+  generateClientRequestId,
+  isRequestFingerprintMismatchError,
+  MAX_GPS_AGE_MS,
   ParticipantApiError,
   submitTree,
   uploadTreePhoto,
@@ -24,50 +28,265 @@ import {
   ALLOWED_PHOTO_MIME_TYPES,
   MAX_GPS_ACCURACY_METERS,
   MAX_PHOTO_SIZE_BYTES,
+  PLANTED_AT_MAX_DATE,
+  PLANTED_AT_MIN_DATE,
   STUDY_PROGRAM_OPTIONS,
   TREE_SPECIES_OPTIONS,
 } from '../constants/formOptions'
+import { isValidPlantedDateInRange } from '@/utils/date'
 import {
   compressTreePhoto,
+  isHeicLikeFile,
+  MAX_INPUT_PHOTO_BYTES,
+  PhotoCompressionError,
   resolveAcceptedPhotoMime,
   type CompressedPhotoResult,
 } from '../utils/compressTreePhoto'
 import '../styles/canopyField.css'
 
 const MAX_GPS_FUTURE_SKEW_MS = 10 * 60 * 1000
-const GPS_TIMEOUT_MS = 15000
-const PLANTED_AT_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/
+const GPS_FRESH_FIX_MAX_AGE_MS = 2 * 60 * 1000
+const GPS_TIMEOUT_MS = 25000
+const DRAFT_STORAGE_KEY = 'tree-tracker:participant-draft:v1'
+const UUID_PATTERN =
+  /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/
+const NETWORK_ERROR_PATTERN =
+  /failed to fetch|networkerror|load failed|err_internet_disconnected|network request failed/i
 
-function getMaxPlantedDateStr(): string {
-  const maxAllowed = new Date()
-  maxAllowed.setHours(0, 0, 0, 0)
-  maxAllowed.setDate(maxAllowed.getDate() + 1)
-  const year = maxAllowed.getFullYear()
-  const month = String(maxAllowed.getMonth() + 1).padStart(2, '0')
-  const day = String(maxAllowed.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
+interface StoredGpsDraft {
+  latitude: number
+  longitude: number
+  accuracyMeters: number
+  gpsCapturedAt: string
+}
+
+interface ParticipantFormDraft {
+  fullName: string
+  nim: string
+  studyProgram: string
+  speciesCommonName: string
+  plantedAt: string
+  notes: string
+  gps: StoredGpsDraft | null
+  clientRequestId: string | null
+  submissionSignature: string | null
+}
+
+interface LoadedDraftState {
+  draft: ParticipantFormDraft
+  restored: boolean
+  droppedStaleGps: boolean
+}
+
+const EMPTY_DRAFT: ParticipantFormDraft = {
+  fullName: '',
+  nim: '',
+  studyProgram: '',
+  speciesCommonName: '',
+  plantedAt: '',
+  notes: '',
+  gps: null,
+  clientRequestId: null,
+  submissionSignature: null,
+}
+
+const FIELD_ERROR_ORDER: readonly FormFieldKey[] = [
+  'fullName',
+  'nim',
+  'studyProgram',
+  'speciesCommonName',
+  'plantedAt',
+  'gps',
+  'photo',
+  'notes',
+]
+
+const FIELD_FOCUS_IDS: Readonly<Record<FormFieldKey, string>> = {
+  fullName: 'full-name',
+  nim: 'nim',
+  studyProgram: 'study-program',
+  speciesCommonName: 'species-common-name',
+  plantedAt: 'planted-at',
+  gps: 'gps-capture-btn',
+  photo: 'photo-camera-btn',
+  notes: 'notes',
+}
+
+function isValidGpsValues(
+  lat: number,
+  lng: number,
+  accuracy: number,
+  timestampMs: number,
+  maxAgeMs: number,
+): boolean {
+  const now = Date.now()
+  return (
+    Number.isFinite(lat) &&
+    lat >= -90 &&
+    lat <= 90 &&
+    Number.isFinite(lng) &&
+    lng >= -180 &&
+    lng <= 180 &&
+    Number.isFinite(accuracy) &&
+    accuracy >= 0 &&
+    accuracy <= MAX_GPS_ACCURACY_METERS &&
+    Number.isFinite(timestampMs) &&
+    timestampMs > 0 &&
+    timestampMs <= now + MAX_GPS_FUTURE_SKEW_MS &&
+    now - timestampMs <= maxAgeMs
+  )
+}
+
+function loadParticipantDraft(): LoadedDraftState {
+  if (typeof window === 'undefined') {
+    return { draft: EMPTY_DRAFT, restored: false, droppedStaleGps: false }
+  }
+  try {
+    const raw = window.sessionStorage.getItem(DRAFT_STORAGE_KEY)
+    if (!raw) return { draft: EMPTY_DRAFT, restored: false, droppedStaleGps: false }
+    const parsed: unknown = JSON.parse(raw)
+    if (typeof parsed !== 'object' || parsed === null) {
+      window.sessionStorage.removeItem(DRAFT_STORAGE_KEY)
+      return { draft: EMPTY_DRAFT, restored: false, droppedStaleGps: false }
+    }
+    const obj = parsed as Record<string, unknown>
+    const fullName = typeof obj.fullName === 'string' ? obj.fullName.slice(0, 120) : ''
+    const nim = typeof obj.nim === 'string' ? obj.nim.slice(0, 30) : ''
+    const studyProgram =
+      typeof obj.studyProgram === 'string' && STUDY_PROGRAM_OPTIONS.includes(obj.studyProgram)
+        ? obj.studyProgram
+        : ''
+    const speciesCommonName =
+      typeof obj.speciesCommonName === 'string' &&
+      (TREE_SPECIES_OPTIONS as readonly string[]).includes(obj.speciesCommonName)
+        ? obj.speciesCommonName
+        : ''
+    const plantedAt =
+      typeof obj.plantedAt === 'string' && isValidPlantedDate(obj.plantedAt) ? obj.plantedAt : ''
+    const notes = typeof obj.notes === 'string' ? obj.notes.slice(0, 1000) : ''
+
+    let gps: StoredGpsDraft | null = null
+    let droppedStaleGps = false
+    if (typeof obj.gps === 'object' && obj.gps !== null) {
+      const rawGps = obj.gps as Record<string, unknown>
+      const lat = typeof rawGps.latitude === 'number' ? rawGps.latitude : Number.NaN
+      const lng = typeof rawGps.longitude === 'number' ? rawGps.longitude : Number.NaN
+      const acc = typeof rawGps.accuracyMeters === 'number' ? rawGps.accuracyMeters : Number.NaN
+      const cap = typeof rawGps.gpsCapturedAt === 'string' ? rawGps.gpsCapturedAt : ''
+      const tsMs = cap ? Date.parse(cap) : Number.NaN
+      if (isValidGpsValues(lat, lng, acc, tsMs, MAX_GPS_AGE_MS)) {
+        gps = { latitude: lat, longitude: lng, accuracyMeters: acc, gpsCapturedAt: cap }
+      } else if (Number.isFinite(tsMs) && tsMs > 0) {
+        droppedStaleGps = true
+      }
+    }
+
+    const clientRequestId =
+      typeof obj.clientRequestId === 'string' && UUID_PATTERN.test(obj.clientRequestId)
+        ? obj.clientRequestId
+        : null
+    const submissionSignature =
+      typeof obj.submissionSignature === 'string' && obj.submissionSignature.length <= 4000
+        ? obj.submissionSignature
+        : null
+
+    const restored = Boolean(
+      fullName || nim || studyProgram || speciesCommonName || plantedAt || notes || gps,
+    )
+    return {
+      draft: {
+        fullName,
+        nim,
+        studyProgram,
+        speciesCommonName,
+        plantedAt,
+        notes,
+        gps,
+        clientRequestId,
+        submissionSignature,
+      },
+      restored,
+      droppedStaleGps,
+    }
+  } catch {
+    return { draft: EMPTY_DRAFT, restored: false, droppedStaleGps: false }
+  }
+}
+
+function saveParticipantDraft(draft: ParticipantFormDraft): void {
+  if (typeof window === 'undefined') return
+  try {
+    const hasAnyValue = Boolean(
+      draft.fullName ||
+        draft.nim ||
+        draft.studyProgram ||
+        draft.speciesCommonName ||
+        draft.plantedAt ||
+        draft.notes ||
+        draft.gps ||
+        draft.clientRequestId,
+    )
+    if (!hasAnyValue) {
+      window.sessionStorage.removeItem(DRAFT_STORAGE_KEY)
+      return
+    }
+    window.sessionStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draft))
+  } catch {
+    // Ignore storage quota or private-mode access errors.
+  }
+}
+
+function clearParticipantDraft(): void {
+  if (typeof window === 'undefined') return
+  try {
+    window.sessionStorage.removeItem(DRAFT_STORAGE_KEY)
+  } catch {
+    // Ignore storage access errors.
+  }
+}
+
+function formatSubmitErrorMessage(error: unknown, fallback: string): string {
+  const raw = error instanceof Error ? error.message : ''
+  if (
+    NETWORK_ERROR_PATTERN.test(raw) ||
+    (typeof navigator !== 'undefined' && navigator.onLine === false)
+  ) {
+    return 'Tidak dapat terhubung ke server. Periksa koneksi internet Anda lalu coba kirim lagi.'
+  }
+  return raw || fallback
 }
 
 function isValidPlantedDate(dateStr: string): boolean {
-  const match = PLANTED_AT_PATTERN.exec(dateStr)
-  if (!match) return false
+  return isValidPlantedDateInRange(dateStr, PLANTED_AT_MIN_DATE, PLANTED_AT_MAX_DATE)
+}
 
-  const year = Number(match[1])
-  const month = Number(match[2])
-  const day = Number(match[3])
-  const parsed = new Date(year, month - 1, day)
-  if (
-    parsed.getFullYear() !== year ||
-    parsed.getMonth() !== month - 1 ||
-    parsed.getDate() !== day
-  ) {
-    return false
-  }
-
-  const maxAllowed = new Date()
-  maxAllowed.setHours(0, 0, 0, 0)
-  maxAllowed.setDate(maxAllowed.getDate() + 1)
-  return parsed.getTime() <= maxAllowed.getTime()
+function buildSubmissionSignature(params: {
+  fullName: string
+  nim: string
+  studyProgram: string
+  speciesCommonName: string
+  latitude: number
+  longitude: number
+  accuracyMeters: number
+  gpsCapturedAt: string
+  plantedAt: string
+  notes: string | null
+  photoSha256: string
+}): string {
+  return JSON.stringify([
+    'v2',
+    params.fullName.trim(),
+    params.nim.trim(),
+    params.studyProgram.trim(),
+    params.speciesCommonName.trim(),
+    params.latitude === 0 ? 0 : params.latitude,
+    params.longitude === 0 ? 0 : params.longitude,
+    params.accuracyMeters === 0 ? 0 : params.accuracyMeters,
+    new Date(Date.parse(params.gpsCapturedAt)).toISOString(),
+    params.plantedAt.trim(),
+    params.photoSha256.trim().toLowerCase(),
+    params.notes ? params.notes.trim() : null,
+  ])
 }
 
 const speciesEnum = z.enum(TREE_SPECIES_OPTIONS, {
@@ -98,7 +317,7 @@ const treeSubmissionSchema = z.object({
     .trim()
     .min(1, 'Pilih tanggal penanaman.')
     .refine(isValidPlantedDate, {
-      message: 'Tanggal penanaman tidak valid atau melewati batas hari esok.',
+      message: `Tanggal penanaman harus antara ${PLANTED_AT_MIN_DATE} hingga ${PLANTED_AT_MAX_DATE} (WIB).`,
     }),
   notes: z.string().trim().max(1000, 'Catatan maksimal 1.000 karakter.').optional(),
 })
@@ -164,30 +383,59 @@ function shouldResetUploadedPhotoCache(error: unknown): boolean {
 }
 
 export function ParticipantNewTreePage() {
-  const [fullName, setFullName] = useState('')
-  const [nim, setNim] = useState('')
-  const [studyProgram, setStudyProgram] = useState('')
+  const [initialDraftState] = useState<LoadedDraftState>(() => loadParticipantDraft())
+  const [draftNoticeDismissed, setDraftNoticeDismissed] = useState(false)
 
-  const [speciesCommonName, setSpeciesCommonName] = useState('')
-  const [plantedAt, setPlantedAt] = useState('')
+  const [fullName, setFullName] = useState(initialDraftState.draft.fullName)
+  const [nim, setNim] = useState(initialDraftState.draft.nim)
+  const [studyProgram, setStudyProgram] = useState(initialDraftState.draft.studyProgram)
 
-  const [latitudeValue, setLatitudeValue] = useState<number | null>(null)
-  const [longitudeValue, setLongitudeValue] = useState<number | null>(null)
-  const [accuracyMeters, setAccuracyMeters] = useState<number | null>(null)
-  const [gpsCapturedAt, setGpsCapturedAt] = useState<string | null>(null)
-  const [geoStatus, setGeoStatus] = useState<GeoStatus>('idle')
-  const [geoMessage, setGeoMessage] = useState<string | null>(null)
+  const [speciesCommonName, setSpeciesCommonName] = useState(
+    initialDraftState.draft.speciesCommonName,
+  )
+  const [plantedAt, setPlantedAt] = useState(initialDraftState.draft.plantedAt)
+
+  const [latitudeValue, setLatitudeValue] = useState<number | null>(
+    initialDraftState.draft.gps?.latitude ?? null,
+  )
+  const [longitudeValue, setLongitudeValue] = useState<number | null>(
+    initialDraftState.draft.gps?.longitude ?? null,
+  )
+  const [accuracyMeters, setAccuracyMeters] = useState<number | null>(
+    initialDraftState.draft.gps?.accuracyMeters ?? null,
+  )
+  const [gpsCapturedAt, setGpsCapturedAt] = useState<string | null>(
+    initialDraftState.draft.gps?.gpsCapturedAt ?? null,
+  )
+  const [geoStatus, setGeoStatus] = useState<GeoStatus>(
+    initialDraftState.draft.gps ? 'captured' : 'idle',
+  )
+  const [geoMessage, setGeoMessage] = useState<string | null>(
+    initialDraftState.draft.gps
+      ? `Koordinat GPS sebelumnya dipulihkan (akurasi +/- ${formatAccuracy(initialDraftState.draft.gps.accuracyMeters)} m).`
+      : initialDraftState.droppedStaleGps
+        ? 'Koordinat GPS sebelumnya sudah kedaluwarsa (> 15 menit). Ambil ulang koordinat GPS terbaru.'
+        : null,
+  )
 
   const [photoFile, setPhotoFile] = useState<File | null>(null)
   const [photoMeta, setPhotoMeta] = useState<Omit<CompressedPhotoResult, 'file'> | null>(null)
   const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string | null>(null)
   const [isCompressingPhoto, setIsCompressingPhoto] = useState(false)
   const [uploadedPhotoPath, setUploadedPhotoPath] = useState<string | null>(null)
+
+  const isMountedRef = useRef(true)
+  const photoPreviewUrlRef = useRef<string | null>(null)
   const compressionRequestIdRef = useRef(0)
+  const compressionAbortRef = useRef<AbortController | null>(null)
+  const geoRequestIdRef = useRef(0)
+  const geoLocatingRef = useRef(false)
+  const geoWatchIdRef = useRef<number | null>(null)
+  const geoTimeoutRef = useRef<number | null>(null)
   const cameraInputRef = useRef<HTMLInputElement>(null)
   const galleryInputRef = useRef<HTMLInputElement>(null)
 
-  const [notes, setNotes] = useState('')
+  const [notes, setNotes] = useState(initialDraftState.draft.notes)
 
   const [errors, setErrors] = useState<FieldErrors>({})
   const [submitError, setSubmitError] = useState<string | null>(null)
@@ -196,16 +444,103 @@ export function ParticipantNewTreePage() {
   const [submittedResult, setSubmittedResult] = useState<SubmitTreeResult | null>(null)
   const [copyFeedback, setCopyFeedback] = useState<'idle' | 'copied' | 'error'>('idle')
 
+  const [clientRequestId, setClientRequestId] = useState<string | null>(
+    initialDraftState.draft.clientRequestId,
+  )
+  const [submissionSignature, setSubmissionSignature] = useState<string | null>(
+    initialDraftState.draft.submissionSignature,
+  )
+
   const submittingRef = useRef(false)
-  const maxPlantedAt = getMaxPlantedDateStr()
+  const requestIdentityRef = useRef<{
+    clientRequestId: string | null
+    signature: string | null
+  }>({
+    clientRequestId: initialDraftState.draft.clientRequestId,
+    signature: initialDraftState.draft.submissionSignature,
+  })
+
+  function revokeActivePreviewUrl() {
+    if (photoPreviewUrlRef.current) {
+      URL.revokeObjectURL(photoPreviewUrlRef.current)
+      photoPreviewUrlRef.current = null
+    }
+  }
+
+  function stopActiveGeoWatch() {
+    if (geoTimeoutRef.current !== null) {
+      window.clearTimeout(geoTimeoutRef.current)
+      geoTimeoutRef.current = null
+    }
+    if (
+      geoWatchIdRef.current !== null &&
+      typeof navigator !== 'undefined' &&
+      'geolocation' in navigator &&
+      typeof navigator.geolocation.clearWatch === 'function'
+    ) {
+      navigator.geolocation.clearWatch(geoWatchIdRef.current)
+    }
+    geoWatchIdRef.current = null
+    geoLocatingRef.current = false
+  }
 
   useEffect(() => {
+    isMountedRef.current = true
     return () => {
-      if (photoPreviewUrl) {
-        URL.revokeObjectURL(photoPreviewUrl)
-      }
+      isMountedRef.current = false
+      compressionRequestIdRef.current += 1
+      compressionAbortRef.current?.abort()
+      compressionAbortRef.current = null
+      geoRequestIdRef.current += 1
+      stopActiveGeoWatch()
+      revokeActivePreviewUrl()
     }
-  }, [photoPreviewUrl])
+  }, [])
+
+  // Persist strictly non-file draft values so tab reloads after Android camera capture keep user input.
+  useEffect(() => {
+    if (submittedResult) return
+    const gpsDraft: StoredGpsDraft | null =
+      geoStatus === 'captured' &&
+      latitudeValue !== null &&
+      longitudeValue !== null &&
+      accuracyMeters !== null &&
+      gpsCapturedAt !== null
+        ? {
+            latitude: latitudeValue,
+            longitude: longitudeValue,
+            accuracyMeters,
+            gpsCapturedAt,
+          }
+        : null
+
+    saveParticipantDraft({
+      fullName,
+      nim,
+      studyProgram,
+      speciesCommonName,
+      plantedAt,
+      notes,
+      gps: gpsDraft,
+      clientRequestId,
+      submissionSignature,
+    })
+  }, [
+    fullName,
+    nim,
+    studyProgram,
+    speciesCommonName,
+    plantedAt,
+    notes,
+    geoStatus,
+    latitudeValue,
+    longitudeValue,
+    accuracyMeters,
+    gpsCapturedAt,
+    clientRequestId,
+    submissionSignature,
+    submittedResult,
+  ])
 
   function clearFieldError(key: FormFieldKey) {
     setErrors((prev) => {
@@ -223,14 +558,28 @@ export function ParticipantNewTreePage() {
     setGpsCapturedAt(null)
   }
 
+  function clearCurrentPhotoState() {
+    if (photoFile || requestIdentityRef.current.clientRequestId) {
+      clearUploadedPhotoPath(photoFile, requestIdentityRef.current.clientRequestId)
+    }
+    revokeActivePreviewUrl()
+    setUploadedPhotoPath(null)
+    setPhotoFile(null)
+    setPhotoMeta(null)
+    setPhotoPreviewUrl(null)
+  }
+
   function resetForm() {
     compressionRequestIdRef.current += 1
-    if (photoFile) {
-      clearUploadedPhotoPath(photoFile)
-    }
-    if (photoPreviewUrl) {
-      URL.revokeObjectURL(photoPreviewUrl)
-    }
+    compressionAbortRef.current?.abort()
+    compressionAbortRef.current = null
+    geoRequestIdRef.current += 1
+    stopActiveGeoWatch()
+    clearCurrentPhotoState()
+    requestIdentityRef.current = { clientRequestId: null, signature: null }
+    setClientRequestId(null)
+    setSubmissionSignature(null)
+    clearParticipantDraft()
 
     setFullName('')
     setNim('')
@@ -240,19 +589,25 @@ export function ParticipantNewTreePage() {
     clearCapturedGps()
     setGeoStatus('idle')
     setGeoMessage(null)
-    setPhotoFile(null)
-    setPhotoMeta(null)
-    setPhotoPreviewUrl(null)
     setIsCompressingPhoto(false)
-    setUploadedPhotoPath(null)
     setNotes('')
     setErrors({})
     setSubmitError(null)
     setSubmitPhase('idle')
+    setDraftNoticeDismissed(true)
   }
 
   function handleCaptureLocation() {
-    if (isSubmitting) return
+    if (isSubmitting || geoLocatingRef.current) return
+
+    if (typeof window !== 'undefined' && !window.isSecureContext) {
+      clearCapturedGps()
+      setGeoStatus('error')
+      setGeoMessage(
+        'Fitur GPS memerlukan koneksi aman (HTTPS). Buka halaman melalui alamat https:// lalu coba lagi.',
+      )
+      return
+    }
 
     if (!('geolocation' in navigator)) {
       clearCapturedGps()
@@ -261,74 +616,160 @@ export function ParticipantNewTreePage() {
       return
     }
 
+    const requestId = ++geoRequestIdRef.current
+    stopActiveGeoWatch()
+    geoLocatingRef.current = true
+
     clearCapturedGps()
     setGeoStatus('locating')
     setGeoMessage('Meminta koordinat GPS perangkat...')
     clearFieldError('gps')
 
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const rawLat = position.coords.latitude
-        const rawLng = position.coords.longitude
-        const rawAccuracy = position.coords.accuracy
-        const rawTimestamp = position.timestamp
+    let bestCoarseAccuracy: number | null = null
+    let sawStaleTimestamp = false
+    let settled = false
 
-        if (!Number.isFinite(rawLat) || rawLat < -90 || rawLat > 90) {
-          clearCapturedGps()
-          setGeoStatus('error')
-          setGeoMessage('Nilai latitude GPS tidak valid. Ambil ulang GPS.')
-          return
-        }
+    const finalizeError = (message: string) => {
+      if (settled || !isMountedRef.current || geoRequestIdRef.current !== requestId) return
+      settled = true
+      stopActiveGeoWatch()
+      clearCapturedGps()
+      setGeoStatus('error')
+      setGeoMessage(message)
+    }
 
-        if (!Number.isFinite(rawLng) || rawLng < -180 || rawLng > 180) {
-          clearCapturedGps()
-          setGeoStatus('error')
-          setGeoMessage('Nilai longitude GPS tidak valid. Ambil ulang GPS.')
-          return
-        }
+    const handlePosition = (position: GeolocationPosition, isWatch: boolean) => {
+      if (settled || !isMountedRef.current || geoRequestIdRef.current !== requestId) return
 
-        if (
-          !Number.isFinite(rawAccuracy) ||
-          rawAccuracy < 0 ||
-          rawAccuracy > MAX_GPS_ACCURACY_METERS
-        ) {
-          clearCapturedGps()
-          setGeoStatus('error')
-          setGeoMessage(
-            `Akurasi GPS +/- ${Number.isFinite(rawAccuracy) ? formatAccuracy(rawAccuracy) : '?'} m di luar batas 0 sampai ${MAX_GPS_ACCURACY_METERS} m. Pindah ke area terbuka dan ambil ulang GPS.`,
-          )
-          return
-        }
+      const rawLat = position.coords.latitude
+      const rawLng = position.coords.longitude
+      const rawAccuracy = position.coords.accuracy
+      const rawTimestamp = position.timestamp
 
-        if (
-          !Number.isFinite(rawTimestamp) ||
-          rawTimestamp <= 0 ||
-          rawTimestamp > Date.now() + MAX_GPS_FUTURE_SKEW_MS
-        ) {
-          clearCapturedGps()
-          setGeoStatus('error')
-          setGeoMessage(
+      if (!Number.isFinite(rawLat) || rawLat < -90 || rawLat > 90) {
+        if (!isWatch) finalizeError('Nilai latitude GPS tidak valid. Ambil ulang GPS.')
+        return
+      }
+
+      if (!Number.isFinite(rawLng) || rawLng < -180 || rawLng > 180) {
+        if (!isWatch) finalizeError('Nilai longitude GPS tidak valid. Ambil ulang GPS.')
+        return
+      }
+
+      if (
+        !Number.isFinite(rawTimestamp) ||
+        rawTimestamp <= 0 ||
+        rawTimestamp > Date.now() + MAX_GPS_FUTURE_SKEW_MS
+      ) {
+        if (!isWatch) {
+          finalizeError(
             'Waktu pengambilan GPS tidak valid. Periksa pengaturan tanggal dan jam perangkat lalu ambil ulang GPS.',
           )
+        }
+        return
+      }
+
+      if (Date.now() - rawTimestamp > GPS_FRESH_FIX_MAX_AGE_MS) {
+        sawStaleTimestamp = true
+        if (!isWatch) {
+          finalizeError(
+            'Sinyal GPS yang diterima sudah kedaluwarsa. Pindah ke area terbuka dan ambil ulang GPS.',
+          )
+        }
+        return
+      }
+
+      if (!Number.isFinite(rawAccuracy) || rawAccuracy < 0) {
+        if (!isWatch) finalizeError('Nilai akurasi GPS tidak valid. Ambil ulang GPS.')
+        return
+      }
+
+      if (rawAccuracy > MAX_GPS_ACCURACY_METERS) {
+        if (bestCoarseAccuracy === null || rawAccuracy < bestCoarseAccuracy) {
+          bestCoarseAccuracy = rawAccuracy
+        }
+        if (isWatch) {
+          setGeoMessage(
+            `Menunggu sinyal GPS lebih akurat (terbaik +/- ${formatAccuracy(bestCoarseAccuracy)} m, batas ${MAX_GPS_ACCURACY_METERS} m)...`,
+          )
           return
         }
-
-        setLatitudeValue(rawLat)
-        setLongitudeValue(rawLng)
-        setAccuracyMeters(rawAccuracy)
-        setGpsCapturedAt(new Date(rawTimestamp).toISOString())
-        setGeoStatus('captured')
-        setGeoMessage(
-          `Koordinat GPS berhasil diambil (akurasi +/- ${formatAccuracy(rawAccuracy)} m, batas ${MAX_GPS_ACCURACY_METERS} m).`,
+        finalizeError(
+          `Akurasi GPS +/- ${formatAccuracy(rawAccuracy)} m di luar batas 0 sampai ${MAX_GPS_ACCURACY_METERS} m. Pindah ke area terbuka dan ambil ulang GPS.`,
         )
-        clearFieldError('gps')
-      },
-      (error) => {
-        clearCapturedGps()
-        setGeoStatus('error')
-        setGeoMessage(getGeolocationErrorMessage(error))
-      },
-      { enableHighAccuracy: true, maximumAge: 0, timeout: GPS_TIMEOUT_MS },
+        return
+      }
+
+      settled = true
+      stopActiveGeoWatch()
+      setLatitudeValue(rawLat)
+      setLongitudeValue(rawLng)
+      setAccuracyMeters(rawAccuracy)
+      setGpsCapturedAt(new Date(rawTimestamp).toISOString())
+      setGeoStatus('captured')
+      setGeoMessage(
+        `Koordinat GPS berhasil diambil (akurasi +/- ${formatAccuracy(rawAccuracy)} m, batas ${MAX_GPS_ACCURACY_METERS} m).`,
+      )
+      clearFieldError('gps')
+    }
+
+    const handleGeoError = (error: GeolocationPositionError) => {
+      if (settled || !isMountedRef.current || geoRequestIdRef.current !== requestId) return
+      if (error.code === error.PERMISSION_DENIED) {
+        finalizeError(getGeolocationErrorMessage(error))
+        return
+      }
+      if (error.code === error.TIMEOUT && bestCoarseAccuracy !== null) {
+        finalizeError(
+          `Waktu tunggu GPS habis. Akurasi terbaik hanya +/- ${formatAccuracy(bestCoarseAccuracy)} m (batas ${MAX_GPS_ACCURACY_METERS} m). Pindah ke area terbuka dan ambil ulang GPS.`,
+        )
+        return
+      }
+      if (error.code === error.TIMEOUT && sawStaleTimestamp) {
+        finalizeError(
+          'Sinyal GPS baru belum tersedia (hanya data lama yang diterima). Pindah ke area terbuka dan ambil ulang GPS.',
+        )
+        return
+      }
+      finalizeError(getGeolocationErrorMessage(error))
+    }
+
+    const geoOptions: PositionOptions = {
+      enableHighAccuracy: true,
+      maximumAge: 0,
+      timeout: GPS_TIMEOUT_MS,
+    }
+
+    if (typeof navigator.geolocation.watchPosition === 'function') {
+      geoTimeoutRef.current = window.setTimeout(() => {
+        if (settled || !isMountedRef.current || geoRequestIdRef.current !== requestId) return
+        if (bestCoarseAccuracy !== null) {
+          finalizeError(
+            `Waktu pengambilan GPS habis. Akurasi terbaik hanya +/- ${formatAccuracy(bestCoarseAccuracy)} m (batas ${MAX_GPS_ACCURACY_METERS} m). Pindah ke area terbuka dan ambil ulang GPS.`,
+          )
+        } else if (sawStaleTimestamp) {
+          finalizeError(
+            'Sinyal GPS baru belum tersedia (hanya data lama yang diterima). Pindah ke area terbuka dan ambil ulang GPS.',
+          )
+        } else {
+          finalizeError(
+            'Waktu pengambilan GPS habis. Pindah ke area terbuka dan coba ambil ulang GPS.',
+          )
+        }
+      }, GPS_TIMEOUT_MS)
+
+      geoWatchIdRef.current = navigator.geolocation.watchPosition(
+        (position) => handlePosition(position, true),
+        handleGeoError,
+        geoOptions,
+      )
+      return
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => handlePosition(position, false),
+      handleGeoError,
+      geoOptions,
     )
   }
 
@@ -336,6 +777,24 @@ export function ParticipantNewTreePage() {
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file || isSubmitting) return
+
+    // Always cancel any in-flight compression and clear stale preview/error state before validating the new file.
+    const requestId = ++compressionRequestIdRef.current
+    compressionAbortRef.current?.abort()
+    compressionAbortRef.current = null
+    clearCurrentPhotoState()
+    setIsCompressingPhoto(false)
+    clearFieldError('photo')
+    setSubmitError(null)
+
+    if (isHeicLikeFile(file)) {
+      setErrors((prev) => ({
+        ...prev,
+        photo:
+          'Format HEIC/HEIF belum didukung langsung. Ubah pengaturan kamera ke JPEG atau pilih file JPEG, PNG, atau WebP.',
+      }))
+      return
+    }
 
     if (!resolveAcceptedPhotoMime(file)) {
       setErrors((prev) => ({
@@ -353,34 +812,24 @@ export function ParticipantNewTreePage() {
       return
     }
 
-    if (file.size > MAX_PHOTO_SIZE_BYTES) {
+    if (file.size > MAX_INPUT_PHOTO_BYTES) {
       setErrors((prev) => ({
         ...prev,
-        photo: `Ukuran foto melebihi batas 10 MB (${formatFileSize(file.size)}).`,
+        photo: `Ukuran foto melebihi batas ${(MAX_INPUT_PHOTO_BYTES / (1024 * 1024)).toFixed(0)} MB (${formatFileSize(file.size)}).`,
       }))
       return
     }
 
-    const requestId = ++compressionRequestIdRef.current
-    if (photoFile) {
-      clearUploadedPhotoPath(photoFile)
-    }
-    if (photoPreviewUrl) {
-      URL.revokeObjectURL(photoPreviewUrl)
-    }
-
-    setUploadedPhotoPath(null)
-    setPhotoFile(null)
-    setPhotoMeta(null)
-    setPhotoPreviewUrl(null)
+    const controller = new AbortController()
+    compressionAbortRef.current = controller
     setIsCompressingPhoto(true)
-    clearFieldError('photo')
-    setSubmitError(null)
 
     try {
-      const compressed = await compressTreePhoto(file)
-      if (compressionRequestIdRef.current !== requestId) return
+      const compressed = await compressTreePhoto(file, { signal: controller.signal })
+      if (!isMountedRef.current || compressionRequestIdRef.current !== requestId) return
 
+      const nextPreviewUrl = URL.createObjectURL(compressed.file)
+      photoPreviewUrlRef.current = nextPreviewUrl
       setPhotoFile(compressed.file)
       setPhotoMeta({
         originalSizeBytes: compressed.originalSizeBytes,
@@ -392,13 +841,12 @@ export function ParticipantNewTreePage() {
         mimeType: compressed.mimeType,
         wasResized: compressed.wasResized,
       })
-      setPhotoPreviewUrl(URL.createObjectURL(compressed.file))
+      setPhotoPreviewUrl(nextPreviewUrl)
     } catch (error) {
-      if (compressionRequestIdRef.current !== requestId) return
+      if (!isMountedRef.current || compressionRequestIdRef.current !== requestId) return
+      if (error instanceof PhotoCompressionError && error.code === 'aborted') return
 
-      setPhotoFile(null)
-      setPhotoMeta(null)
-      setPhotoPreviewUrl(null)
+      clearCurrentPhotoState()
       setErrors((prev) => ({
         ...prev,
         photo:
@@ -407,7 +855,10 @@ export function ParticipantNewTreePage() {
             : 'Foto gagal diproses. Ambil atau pilih foto lain.',
       }))
     } finally {
-      if (compressionRequestIdRef.current === requestId) {
+      if (compressionAbortRef.current === controller) {
+        compressionAbortRef.current = null
+      }
+      if (isMountedRef.current && compressionRequestIdRef.current === requestId) {
         setIsCompressingPhoto(false)
       }
     }
@@ -416,19 +867,27 @@ export function ParticipantNewTreePage() {
   function handleClearPhoto() {
     if (isSubmitting) return
     compressionRequestIdRef.current += 1
-    if (photoFile) {
-      clearUploadedPhotoPath(photoFile)
-    }
-    if (photoPreviewUrl) {
-      URL.revokeObjectURL(photoPreviewUrl)
-    }
-    setUploadedPhotoPath(null)
-    setPhotoFile(null)
-    setPhotoMeta(null)
-    setPhotoPreviewUrl(null)
+    compressionAbortRef.current?.abort()
+    compressionAbortRef.current = null
+    clearCurrentPhotoState()
     setIsCompressingPhoto(false)
     clearFieldError('photo')
     setSubmitError(null)
+  }
+
+  function focusFirstErrorField(nextErrors: FieldErrors) {
+    const firstKey = FIELD_ERROR_ORDER.find((key) => Boolean(nextErrors[key]))
+    if (!firstKey) return
+    const targetId = FIELD_FOCUS_IDS[firstKey]
+    window.requestAnimationFrame(() => {
+      const el = document.getElementById(targetId)
+      if (!el) return
+      const prefersReduced =
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      el.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth', block: 'center' })
+      el.focus({ preventScroll: true })
+    })
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -455,27 +914,22 @@ export function ParticipantNewTreePage() {
     }
 
     const gpsTimestampMs = gpsCapturedAt ? Date.parse(gpsCapturedAt) : Number.NaN
+    const isGpsStale =
+      Number.isFinite(gpsTimestampMs) &&
+      gpsTimestampMs > 0 &&
+      Date.now() - gpsTimestampMs > MAX_GPS_AGE_MS
     const hasValidGps =
       geoStatus === 'captured' &&
       latitudeValue !== null &&
-      Number.isFinite(latitudeValue) &&
-      latitudeValue >= -90 &&
-      latitudeValue <= 90 &&
       longitudeValue !== null &&
-      Number.isFinite(longitudeValue) &&
-      longitudeValue >= -180 &&
-      longitudeValue <= 180 &&
       accuracyMeters !== null &&
-      Number.isFinite(accuracyMeters) &&
-      accuracyMeters >= 0 &&
-      accuracyMeters <= MAX_GPS_ACCURACY_METERS &&
       gpsCapturedAt !== null &&
-      Number.isFinite(gpsTimestampMs) &&
-      gpsTimestampMs > 0 &&
-      gpsTimestampMs <= Date.now() + MAX_GPS_FUTURE_SKEW_MS
+      isValidGpsValues(latitudeValue, longitudeValue, accuracyMeters, gpsTimestampMs, MAX_GPS_AGE_MS)
 
     if (!hasValidGps) {
-      nextErrors.gps = `Ambil koordinat GPS langsung dari perangkat dengan akurasi 0 sampai ${MAX_GPS_ACCURACY_METERS} m dan waktu perangkat yang valid.`
+      nextErrors.gps = isGpsStale
+        ? 'Koordinat GPS sudah terlalu lama (lebih dari 15 menit). Ambil ulang koordinat GPS terbaru.'
+        : `Ambil koordinat GPS langsung dari perangkat dengan akurasi 0 sampai ${MAX_GPS_ACCURACY_METERS} m dan waktu perangkat yang valid.`
     }
 
     if (!photoFile) {
@@ -497,6 +951,7 @@ export function ParticipantNewTreePage() {
     ) {
       setErrors(nextErrors)
       setSubmitError('Periksa kembali bagian yang ditandai merah sebelum mengirim dokumentasi.')
+      focusFirstErrorField(nextErrors)
       return
     }
 
@@ -506,15 +961,63 @@ export function ParticipantNewTreePage() {
     setIsSubmitting(true)
     setSubmitPhase('uploading')
 
+    const normalizedNotes = result.data.notes ? result.data.notes : null
+    let photoSha256: string
+    let activeClientRequestId: string
+    try {
+      photoSha256 = await computePhotoSha256(photoFile)
+      if (!isMountedRef.current) return
+
+      const nextSignature = buildSubmissionSignature({
+        fullName: result.data.fullName,
+        nim: result.data.nim,
+        studyProgram: result.data.studyProgram,
+        speciesCommonName: result.data.speciesCommonName,
+        latitude: latitudeValue,
+        longitude: longitudeValue,
+        accuracyMeters,
+        gpsCapturedAt,
+        plantedAt: result.data.plantedAt,
+        notes: normalizedNotes,
+        photoSha256,
+      })
+
+      const prevIdentity = requestIdentityRef.current
+      if (prevIdentity.clientRequestId && prevIdentity.signature === nextSignature) {
+        activeClientRequestId = prevIdentity.clientRequestId
+      } else if (prevIdentity.clientRequestId && prevIdentity.signature === null) {
+        activeClientRequestId = prevIdentity.clientRequestId
+        requestIdentityRef.current = { clientRequestId: activeClientRequestId, signature: nextSignature }
+        setSubmissionSignature(nextSignature)
+      } else {
+        if (prevIdentity.clientRequestId) {
+          clearUploadedPhotoPath(photoFile, prevIdentity.clientRequestId)
+        }
+        activeClientRequestId = generateClientRequestId()
+        requestIdentityRef.current = { clientRequestId: activeClientRequestId, signature: nextSignature }
+        setClientRequestId(activeClientRequestId)
+        setSubmissionSignature(nextSignature)
+      }
+    } catch (error) {
+      if (!isMountedRef.current) return
+      setSubmitError(
+        formatSubmitErrorMessage(error, 'Gagal menyiapkan permintaan pengiriman. Coba lagi.'),
+      )
+      submittingRef.current = false
+      setIsSubmitting(false)
+      setSubmitPhase('idle')
+      return
+    }
+
     let storagePath: string
     try {
-      storagePath = await uploadTreePhoto(photoFile)
+      storagePath = await uploadTreePhoto(photoFile, { clientRequestId: activeClientRequestId })
+      if (!isMountedRef.current) return
       setUploadedPhotoPath(storagePath)
     } catch (error) {
+      if (!isMountedRef.current) return
       setSubmitError(
-        error instanceof Error
-          ? error.message
-          : 'Gagal mengunggah foto. Pengiriman belum dilakukan.',
+        formatSubmitErrorMessage(error, 'Gagal mengunggah foto. Pengiriman belum dilakukan.'),
       )
       submittingRef.current = false
       setIsSubmitting(false)
@@ -524,7 +1027,6 @@ export function ParticipantNewTreePage() {
 
     setSubmitPhase('submitting')
     try {
-      const normalizedNotes = result.data.notes ? result.data.notes : null
       const created = await submitTree({
         fullName: result.data.fullName,
         nim: result.data.nim,
@@ -539,31 +1041,41 @@ export function ParticipantNewTreePage() {
         plantedAt: result.data.plantedAt,
         photoStoragePath: storagePath,
         notes: normalizedNotes,
+        clientRequestId: activeClientRequestId,
+        photoSha256,
       })
 
+      if (!isMountedRef.current) return
       setSubmittedResult(created)
       setCopyFeedback('idle')
       resetForm()
     } catch (error) {
-      if (shouldResetUploadedPhotoCache(error)) {
-        clearUploadedPhotoPath(photoFile)
+      if (!isMountedRef.current) return
+      const msg = formatSubmitErrorMessage(error, 'Gagal menyimpan dokumentasi.')
+      if (isRequestFingerprintMismatchError(error)) {
+        clearUploadedPhotoPath(photoFile, activeClientRequestId)
         setUploadedPhotoPath(null)
+        requestIdentityRef.current = { clientRequestId: null, signature: null }
+        setClientRequestId(null)
+        setSubmissionSignature(null)
         setSubmitError(
-          error instanceof Error
-            ? `${error.message} Silakan coba kirim ulang.`
-            : 'Path foto tidak dapat dipakai lagi. Silakan coba kirim ulang.',
+          `${msg} ID permintaan sudah diperbarui; periksa ulang data Anda lalu tekan kirim sekali lagi.`,
         )
+      } else if (shouldResetUploadedPhotoCache(error)) {
+        clearUploadedPhotoPath(photoFile, activeClientRequestId)
+        setUploadedPhotoPath(null)
+        setSubmitError(`${msg} Silakan coba kirim ulang.`)
       } else {
         setSubmitError(
-          error instanceof Error
-            ? `${error.message} Foto sudah terunggah dan akan dipakai ulang saat Anda mencoba kirim lagi.`
-            : 'Gagal menyimpan dokumentasi. Foto sudah terunggah dan akan dipakai ulang saat Anda mencoba kirim lagi.',
+          `${msg} Foto sudah terunggah dan akan dipakai ulang saat Anda mencoba kirim lagi.`,
         )
       }
     } finally {
       submittingRef.current = false
-      setIsSubmitting(false)
-      setSubmitPhase('idle')
+      if (isMountedRef.current) {
+        setIsSubmitting(false)
+        setSubmitPhase('idle')
+      }
     }
   }
 
@@ -709,6 +1221,27 @@ export function ParticipantNewTreePage() {
     <div className="kv-field mx-auto max-w-2xl space-y-5">
       <FieldCanopyHero mode="form" />
 
+      {initialDraftState.restored && !draftNoticeDismissed ? (
+        <div
+          role="status"
+          aria-live="polite"
+          className="flex items-start justify-between gap-3 rounded-xl border border-[var(--kv-botanical-stroke)] bg-[var(--kv-lime-tint)] px-4 py-3 text-xs font-bold leading-5 text-[var(--kv-forest)]"
+        >
+          <span>
+            Isian sebelumnya dipulihkan otomatis. Silakan periksa kembali dan ambil ulang foto
+            pohon jika belum dipilih.
+          </span>
+          <button
+            type="button"
+            aria-label="Tutup pemberitahuan draf"
+            onClick={() => setDraftNoticeDismissed(true)}
+            className="inline-flex min-h-[32px] min-w-[32px] shrink-0 items-center justify-center rounded-lg text-[var(--kv-forest)] hover:bg-[var(--kv-border)]/50"
+          >
+            <X className="h-4 w-4" aria-hidden="true" strokeWidth={2.5} />
+          </button>
+        </div>
+      ) : null}
+
       <form onSubmit={(event) => void handleSubmit(event)} noValidate className="space-y-5">
         <FieldStepCard
           stepNumber="01"
@@ -721,11 +1254,14 @@ export function ParticipantNewTreePage() {
                 htmlFor="full-name"
                 className="block text-sm font-extrabold text-[var(--kv-ink)]"
               >
-                Nama lengkap
+                Nama lengkap <span className="text-[var(--kv-error)]" aria-hidden="true">*</span>
               </label>
               <input
                 id="full-name"
                 autoComplete="name"
+                maxLength={120}
+                required
+                aria-required="true"
                 disabled={isSubmitting}
                 value={fullName}
                 onChange={(event) => {
@@ -746,10 +1282,16 @@ export function ParticipantNewTreePage() {
 
             <div className="space-y-1.5">
               <label htmlFor="nim" className="block text-sm font-extrabold text-[var(--kv-ink)]">
-                NIM
+                NIM <span className="text-[var(--kv-error)]" aria-hidden="true">*</span>
               </label>
               <input
                 id="nim"
+                maxLength={30}
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                required
+                aria-required="true"
                 disabled={isSubmitting}
                 value={nim}
                 onChange={(event) => {
@@ -773,11 +1315,13 @@ export function ParticipantNewTreePage() {
                 htmlFor="study-program"
                 className="block text-sm font-extrabold text-[var(--kv-ink)]"
               >
-                Program studi
+                Program studi <span className="text-[var(--kv-error)]" aria-hidden="true">*</span>
               </label>
               <div className="relative">
                 <select
                   id="study-program"
+                  required
+                  aria-required="true"
                   disabled={isSubmitting}
                   value={studyProgram}
                   onChange={(event) => {
@@ -829,11 +1373,13 @@ export function ParticipantNewTreePage() {
                 htmlFor="species-common-name"
                 className="block text-sm font-extrabold text-[var(--kv-ink)]"
               >
-                Jenis pohon
+                Jenis pohon <span className="text-[var(--kv-error)]" aria-hidden="true">*</span>
               </label>
               <div className="relative">
                 <select
                   id="species-common-name"
+                  required
+                  aria-required="true"
                   disabled={isSubmitting}
                   value={speciesCommonName}
                   onChange={(event) => {
@@ -875,12 +1421,15 @@ export function ParticipantNewTreePage() {
                 htmlFor="planted-at"
                 className="block text-sm font-extrabold text-[var(--kv-ink)]"
               >
-                Tanggal penanaman
+                Tanggal penanaman <span className="text-[var(--kv-error)]" aria-hidden="true">*</span>
               </label>
               <input
                 id="planted-at"
                 type="date"
-                max={maxPlantedAt}
+                min={PLANTED_AT_MIN_DATE}
+                max={PLANTED_AT_MAX_DATE}
+                required
+                aria-required="true"
                 disabled={isSubmitting}
                 value={plantedAt}
                 onChange={(event) => {
@@ -919,8 +1468,10 @@ export function ParticipantNewTreePage() {
             </p>
 
             <button
+              id="gps-capture-btn"
               type="button"
               disabled={isSubmitting || geoStatus === 'locating'}
+              aria-describedby={errors.gps ? 'gps-error' : undefined}
               onClick={handleCaptureLocation}
               className="kv-btn-lime min-h-[52px] w-full"
             >
@@ -1012,7 +1563,7 @@ export function ParticipantNewTreePage() {
             ) : null}
 
             {errors.gps ? (
-              <p role="alert" className="text-xs font-bold leading-5 text-[var(--kv-error)]">
+              <p id="gps-error" role="alert" className="text-xs font-bold leading-5 text-[var(--kv-error)]">
                 {errors.gps}
               </p>
             ) : null}
@@ -1022,7 +1573,7 @@ export function ParticipantNewTreePage() {
         <FieldStepCard
           stepNumber="04"
           title="Foto pohon"
-          description="JPEG, PNG, atau WebP, maks. 10 MB. Otomatis dikompresi (maks. 1600 px) sebelum diunggah."
+          description="Format JPEG, PNG, atau WebP (maks. 10 MB, maks. 25 MP). HEIC/HEIF belum didukung langsung. Otomatis dikompresi (maks. 1600 px) sebelum diunggah."
         >
           {isCompressingPhoto ? (
             <div
@@ -1087,8 +1638,10 @@ export function ParticipantNewTreePage() {
           ) : (
             <div className="flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-[var(--kv-botanical-stroke)] bg-[var(--kv-canvas)] px-4 py-6 text-center sm:px-6">
               <button
+                id="photo-camera-btn"
                 type="button"
                 disabled={isSubmitting}
+                aria-describedby={errors.photo ? 'photo-error' : undefined}
                 onClick={() => cameraInputRef.current?.click()}
                 className="kv-btn-primary min-h-[54px] w-full max-w-[280px] sm:w-auto sm:min-w-[230px]"
               >
@@ -1110,35 +1663,36 @@ export function ParticipantNewTreePage() {
                   Gunakan foto langsung dari kamera belakang
                 </span>
               </div>
-
-              <input
-                ref={cameraInputRef}
-                id="field-photo-camera"
-                type="file"
-                accept="image/*"
-                capture="environment"
-                disabled={isSubmitting}
-                onChange={handlePhotoChange}
-                className="hidden"
-                tabIndex={-1}
-                aria-hidden="true"
-              />
-              <input
-                ref={galleryInputRef}
-                id="field-photo-gallery"
-                type="file"
-                accept="image/*"
-                disabled={isSubmitting}
-                onChange={handlePhotoChange}
-                className="hidden"
-                tabIndex={-1}
-                aria-hidden="true"
-              />
             </div>
           )}
 
+          {/* Keep file inputs mounted across compressing/preview states so late OS change events are never dropped. */}
+          <input
+            ref={cameraInputRef}
+            id="field-photo-camera"
+            type="file"
+            accept="image/*"
+            capture="environment"
+            disabled={isSubmitting}
+            onChange={handlePhotoChange}
+            className="hidden"
+            tabIndex={-1}
+            aria-hidden="true"
+          />
+          <input
+            ref={galleryInputRef}
+            id="field-photo-gallery"
+            type="file"
+            accept="image/*"
+            disabled={isSubmitting}
+            onChange={handlePhotoChange}
+            className="hidden"
+            tabIndex={-1}
+            aria-hidden="true"
+          />
+
           {errors.photo ? (
-            <p role="alert" className="text-xs font-bold leading-5 text-[var(--kv-error)]">
+            <p id="photo-error" role="alert" className="text-xs font-bold leading-5 text-[var(--kv-error)]">
               {errors.photo}
             </p>
           ) : null}
@@ -1150,15 +1704,24 @@ export function ParticipantNewTreePage() {
           badge={<span className="kv-badge kv-badge-neutral">Opsional</span>}
         >
           <div className="space-y-1.5">
-            <label
-              htmlFor="notes"
-              className="block text-sm font-extrabold text-[var(--kv-ink)]"
-            >
-              Kondisi atau patokan lokasi
-            </label>
+            <div className="flex items-center justify-between gap-2">
+              <label
+                htmlFor="notes"
+                className="block text-sm font-extrabold text-[var(--kv-ink)]"
+              >
+                Kondisi atau patokan lokasi
+              </label>
+              <span
+                id="notes-counter"
+                className="kv-mono text-[0.75rem] font-medium tabular-nums text-[var(--kv-ink-muted)]"
+              >
+                {notes.length}/1000
+              </span>
+            </div>
             <textarea
               id="notes"
               rows={3}
+              maxLength={1000}
               disabled={isSubmitting}
               value={notes}
               onChange={(event) => {
@@ -1167,7 +1730,7 @@ export function ParticipantNewTreePage() {
               }}
               placeholder="Kondisi tanah, kemiringan, pengairan, atau patokan lokasi terdekat..."
               aria-invalid={Boolean(errors.notes)}
-              aria-describedby={errors.notes ? 'notes-error' : undefined}
+              aria-describedby={errors.notes ? 'notes-counter notes-error' : 'notes-counter'}
               className={`kv-control resize-y px-3.5 py-2.5 ${errors.notes ? 'kv-control-error' : ''}`}
             />
             {errors.notes ? (

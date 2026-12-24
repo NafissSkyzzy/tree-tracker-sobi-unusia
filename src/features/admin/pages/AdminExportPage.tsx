@@ -27,6 +27,10 @@ import {
   fetchAllTreesForExport,
   type ExportTreesFilter,
 } from '@/features/admin/api/exportAdminApi'
+import {
+  getAdminDisplayNames,
+  type AdminDisplayNameMap,
+} from '@/features/admin/api/treesAdminApi'
 import { AdminKpiGrid, type AdminKpiItem } from '@/features/admin/components/AdminKpiGrid'
 import { GoogleDriveBackupSection } from '@/features/admin/components/GoogleDriveBackupSection'
 import {
@@ -178,6 +182,7 @@ export function AdminExportPage() {
   const [filter, setFilter] = useState<FilterState>(DEFAULT_FILTER)
   const [loadStatus, setLoadStatus] = useState<AdminLoadStatus>('loading')
   const [records, setRecords] = useState<TreeRecord[]>([])
+  const [reviewerNames, setReviewerNames] = useState<AdminDisplayNameMap>({})
   const [fetchedFilterKey, setFetchedFilterKey] = useState<string | null>(null)
   const [pagesFetched, setPagesFetched] = useState(0)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
@@ -215,16 +220,25 @@ export function AdminExportPage() {
     const key = buildFilterKey(nextFilter)
 
     try {
-      const data = await fetchAllTreesForExport(toApiFilter(nextFilter), {
-        signal: controller.signal,
-        onProgress: (progress) => {
-          if (requestIdRef.current !== requestId) return
-          setPagesFetched(progress.pagesFetched)
-        },
-      })
+      const [treesResult, namesResult] = await Promise.allSettled([
+        fetchAllTreesForExport(toApiFilter(nextFilter), {
+          signal: controller.signal,
+          onProgress: (progress) => {
+            if (requestIdRef.current !== requestId) return
+            setPagesFetched(progress.pagesFetched)
+          },
+        }),
+        getAdminDisplayNames(),
+      ])
       if (requestIdRef.current !== requestId) return
+      if (treesResult.status === 'rejected') {
+        throw treesResult.reason
+      }
 
-      setRecords(data)
+      setRecords(treesResult.value)
+      if (namesResult.status === 'fulfilled') {
+        setReviewerNames(namesResult.value)
+      }
       setFetchedFilterKey(key)
       setErrorMessage(null)
       setLoadStatus('synced')
@@ -345,8 +359,8 @@ export function AdminExportPage() {
       try {
         const blob =
           format === 'xlsx'
-            ? await generateTreesExcel(records)
-            : generateTreesCsv(records)
+            ? await generateTreesExcel(records, { reviewerNames })
+            : generateTreesCsv(records, { reviewerNames })
 
         downloadExportFile(blob, filename)
         setFeedback({
@@ -366,7 +380,7 @@ export function AdminExportPage() {
         setExportingFormat(null)
       }
     },
-    [canExport, records],
+    [canExport, records, reviewerNames],
   )
 
   const handleStartPhotoExport = useCallback(async () => {
@@ -929,6 +943,7 @@ export function AdminExportPage() {
 
       <GoogleDriveBackupSection
         records={records}
+        reviewerNames={reviewerNames}
         hasActiveFilter={hasActiveFilter}
         isPreviewFresh={isPreviewFresh}
         refreshVersion={refreshVersion}

@@ -7,6 +7,8 @@ export type PhotoCompressionErrorCode =
   | 'invalid_type'
   | 'empty'
   | 'too_large'
+  | 'too_many_pixels'
+  | 'aborted'
   | 'decode_failed'
   | 'canvas_unavailable'
   | 'encode_failed'
@@ -36,14 +38,40 @@ export interface CompressedPhotoResult {
   wasResized: boolean
 }
 
+// Keep input and output size limits distinct while respecting the 10 MB Storage bucket cap.
+export const MAX_INPUT_PHOTO_BYTES = MAX_PHOTO_SIZE_BYTES
+export const MAX_OUTPUT_PHOTO_BYTES = MAX_PHOTO_SIZE_BYTES
+
 export const PHOTO_COMPRESSION_CONFIG = {
   maxDimension: 1600,
   minDimension: 960,
   targetMaxBytes: 500 * 1024,
-  primaryQualitySteps: [0.84, 0.78, 0.72, 0.66, 0.6, 0.54, 0.48] as readonly number[],
+  // Guards mobile RAM against decompression bombs (25 MP RGBA canvas ~ 100 MB peak).
+  maxSourceDimension: 8192,
+  maxSourcePixels: 25_000_000,
+  primaryQualitySteps: [0.82, 0.72, 0.6, 0.48] as readonly number[],
   downscaleFactor: 0.85,
-  downscaleQualitySteps: [0.72, 0.62, 0.52] as readonly number[],
+  downscaleQualitySteps: [0.7, 0.54] as readonly number[],
 } as const
+
+export interface CompressTreePhotoOptions {
+  signal?: AbortSignal | undefined
+}
+
+const HEIC_MIME_TYPES = new Set(['image/heic', 'image/heif', 'image/heic-sequence', 'image/heif-sequence'])
+
+export function isHeicLikeFile(file: File): boolean {
+  const normalizedType = file.type.trim().toLowerCase()
+  if (HEIC_MIME_TYPES.has(normalizedType)) return true
+  const ext = file.name.split('.').pop()?.trim().toLowerCase() ?? ''
+  return ext === 'heic' || ext === 'heif'
+}
+
+function throwIfAborted(signal?: AbortSignal): void {
+  if (signal?.aborted) {
+    throw new PhotoCompressionError('aborted', 'Proses kompresi foto dibatalkan.')
+  }
+}
 
 interface DecodedImageSource {
   source: CanvasImageSource
@@ -219,20 +247,24 @@ async function tryEncodeFormat(
   mimeType: CompressedOutputPhotoMime,
   qualities: readonly number[],
   bestExisting: Blob | null,
+  signal?: AbortSignal,
 ): Promise<{
   supported: boolean
   blob: Blob | null
   updatedBest: boolean
   hitTarget: boolean
 }> {
+  throwIfAborted(signal)
   drawToCanvas(canvas, source, width, height, mimeType === 'image/jpeg')
 
   let best = bestExisting
   let updatedBest = false
   for (let i = 0; i < qualities.length; i += 1) {
+    throwIfAborted(signal)
     const quality = qualities[i]
     if (quality === undefined) continue
     const blob = await encodeCanvasToBlob(canvas, mimeType, quality)
+    throwIfAborted(signal)
     if (!blob) {
       return { supported: false, blob: best, updatedBest, hitTarget: false }
     }
@@ -257,9 +289,22 @@ async function tryEncodeFormat(
 
 // Compresses a participant photo strictly in the browser before preview and upload.
 // Never returns the original file on failure so unoptimized/corrupt uploads cannot slip through.
-export async function compressTreePhoto(file: File): Promise<CompressedPhotoResult> {
+export async function compressTreePhoto(
+  file: File,
+  options: CompressTreePhotoOptions = {},
+): Promise<CompressedPhotoResult> {
+  const { signal } = options
+  throwIfAborted(signal)
+
   if (!(file instanceof File)) {
     throw new PhotoCompressionError('invalid_type', 'File foto tidak valid.')
+  }
+
+  if (isHeicLikeFile(file)) {
+    throw new PhotoCompressionError(
+      'invalid_type',
+      'Format HEIC/HEIF belum didukung langsung. Ubah pengaturan kamera ke JPEG atau pilih file JPEG, PNG, atau WebP.',
+    )
   }
 
   const inputMime = resolveAcceptedPhotoMime(file)
@@ -274,10 +319,10 @@ export async function compressTreePhoto(file: File): Promise<CompressedPhotoResu
     throw new PhotoCompressionError('empty', 'File foto kosong. Ambil atau pilih foto lain.')
   }
 
-  if (file.size > MAX_PHOTO_SIZE_BYTES) {
+  if (file.size > MAX_INPUT_PHOTO_BYTES) {
     throw new PhotoCompressionError(
       'too_large',
-      `Ukuran foto asli melebihi batas 10 MB (${(file.size / (1024 * 1024)).toFixed(2)} MB).`,
+      `Ukuran file input melebihi batas ${(MAX_INPUT_PHOTO_BYTES / (1024 * 1024)).toFixed(0)} MB (${(file.size / (1024 * 1024)).toFixed(2)} MB).`,
     )
   }
 
@@ -289,14 +334,31 @@ export async function compressTreePhoto(file: File): Promise<CompressedPhotoResu
   }
 
   const decoded = await decodePhoto(file)
+  let canvas: HTMLCanvasElement | null = null
   try {
+    throwIfAborted(signal)
+
+    const sourcePixels = decoded.width * decoded.height
+    if (
+      decoded.width > PHOTO_COMPRESSION_CONFIG.maxSourceDimension ||
+      decoded.height > PHOTO_COMPRESSION_CONFIG.maxSourceDimension ||
+      !Number.isFinite(sourcePixels) ||
+      sourcePixels > PHOTO_COMPRESSION_CONFIG.maxSourcePixels
+    ) {
+      const megapixels = (sourcePixels / 1_000_000).toFixed(1)
+      throw new PhotoCompressionError(
+        'too_many_pixels',
+        `Resolusi foto terlalu besar (${decoded.width}x${decoded.height} px, ${megapixels} MP). Gunakan foto dengan resolusi maksimal 25 MP dan sisi terpanjang 8.192 px agar perangkat tetap stabil.`,
+      )
+    }
+
     const initialSize = fitWithinMaxDimension(
       decoded.width,
       decoded.height,
       PHOTO_COMPRESSION_CONFIG.maxDimension,
     )
 
-    const canvas = document.createElement('canvas')
+    canvas = document.createElement('canvas')
     let currentWidth = initialSize.width
     let currentHeight = initialSize.height
     let bestWidth = initialSize.width
@@ -312,6 +374,7 @@ export async function compressTreePhoto(file: File): Promise<CompressedPhotoResu
       'image/webp',
       PHOTO_COMPRESSION_CONFIG.primaryQualitySteps,
       null,
+      signal,
     )
 
     if (!attempt.supported) {
@@ -324,6 +387,7 @@ export async function compressTreePhoto(file: File): Promise<CompressedPhotoResu
         'image/jpeg',
         PHOTO_COMPRESSION_CONFIG.primaryQualitySteps,
         null,
+        signal,
       )
     }
 
@@ -342,6 +406,7 @@ export async function compressTreePhoto(file: File): Promise<CompressedPhotoResu
       !hitTarget &&
       Math.max(currentWidth, currentHeight) > PHOTO_COMPRESSION_CONFIG.minDimension
     ) {
+      throwIfAborted(signal)
       const nextLongest = Math.max(
         PHOTO_COMPRESSION_CONFIG.minDimension,
         Math.round(Math.max(currentWidth, currentHeight) * PHOTO_COMPRESSION_CONFIG.downscaleFactor),
@@ -361,6 +426,7 @@ export async function compressTreePhoto(file: File): Promise<CompressedPhotoResu
         outputMime,
         PHOTO_COMPRESSION_CONFIG.downscaleQualitySteps,
         bestBlob,
+        signal,
       )
 
       if (!pass.supported) break
@@ -372,9 +438,7 @@ export async function compressTreePhoto(file: File): Promise<CompressedPhotoResu
       hitTarget = pass.hitTarget
     }
 
-    // Release canvas backing store promptly on mobile devices.
-    canvas.width = 0
-    canvas.height = 0
+    throwIfAborted(signal)
 
     if (!bestBlob || bestBlob.size <= 0) {
       throw new PhotoCompressionError(
@@ -390,10 +454,10 @@ export async function compressTreePhoto(file: File): Promise<CompressedPhotoResu
       )
     }
 
-    if (bestBlob.size > MAX_PHOTO_SIZE_BYTES) {
+    if (bestBlob.size > MAX_OUTPUT_PHOTO_BYTES) {
       throw new PhotoCompressionError(
         'too_large',
-        'Ukuran foto hasil kompresi masih melebihi batas maksimal 10 MB.',
+        `Ukuran foto hasil kompresi masih melebihi batas penyimpanan ${(MAX_OUTPUT_PHOTO_BYTES / (1024 * 1024)).toFixed(0)} MB.`,
       )
     }
 
@@ -419,6 +483,11 @@ export async function compressTreePhoto(file: File): Promise<CompressedPhotoResu
       wasResized: bestWidth !== decoded.width || bestHeight !== decoded.height,
     }
   } finally {
+    // Release both canvas backing store and decoded bitmap/object URL even on error or abort.
+    if (canvas) {
+      canvas.width = 0
+      canvas.height = 0
+    }
     decoded.cleanup()
   }
 }

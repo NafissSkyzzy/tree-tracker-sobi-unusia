@@ -75,7 +75,7 @@ export function AdminOverviewPage() {
 
   const syncBadge = ADMIN_LOAD_STATUS_META[status]
 
-  const kpiItems: readonly AdminKpiItem[] = [
+  const kpiItems: AdminKpiItem[] = [
     {
       label: 'Total Pohon',
       value: data.stats?.totalTrees ?? null,
@@ -95,6 +95,14 @@ export function AdminOverviewPage() {
       value: data.stats?.uniqueParticipants ?? null,
     },
   ]
+
+  if (data.stats && data.stats.pendingTrees > 0) {
+    kpiItems.splice(3, 0, {
+      label: 'Menunggu Pemeriksaan',
+      value: data.stats.pendingTrees,
+      tone: 'warning',
+    })
+  }
 
   return (
     <div className="space-y-6">

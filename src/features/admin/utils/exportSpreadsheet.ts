@@ -102,6 +102,34 @@ export interface ExportGeneratedResult {
   rowCount: number
 }
 
+export interface SpreadsheetExportOptions {
+  reviewerNames?: Readonly<Record<string, string>> | ReadonlyMap<string, string> | undefined
+}
+
+function isReviewerMap(
+  value: Readonly<Record<string, string>> | ReadonlyMap<string, string>,
+): value is ReadonlyMap<string, string> {
+  return value instanceof Map
+}
+
+function resolveReviewerLabel(
+  reviewedBy: string | null | undefined,
+  reviewerNames?: Readonly<Record<string, string>> | ReadonlyMap<string, string> | undefined,
+): string {
+  if (!reviewedBy) return ''
+  const id = reviewedBy.trim()
+  if (!id) return ''
+  if (!reviewerNames) return id
+  if (isReviewerMap(reviewerNames)) {
+    return reviewerNames.get(id) ?? id
+  }
+  if (id in reviewerNames) {
+    const resolved = reviewerNames[id]?.trim()
+    if (resolved) return resolved
+  }
+  return id
+}
+
 type ExcelJsNamespace = { Workbook: typeof Workbook }
 
 function resolveExcelJsNamespace(mod: unknown): ExcelJsNamespace {
@@ -256,7 +284,11 @@ function setColumnWidths(sheet: Worksheet, widths: readonly number[]): void {
   })
 }
 
-function populateDataPohonSheet(workbook: Workbook, data: readonly TreeRecord[]): void {
+function populateDataPohonSheet(
+  workbook: Workbook,
+  data: readonly TreeRecord[],
+  reviewerNames?: SpreadsheetExportOptions['reviewerNames'],
+): void {
   const sheet = workbook.addWorksheet(DATA_POHON_SHEET_NAME, {
     views: [{ state: 'frozen', ySplit: 1 }],
   })
@@ -271,7 +303,9 @@ function populateDataPohonSheet(workbook: Workbook, data: readonly TreeRecord[])
     const photoFilenameCell = formatSpreadsheetTextCell(
       buildPhotoExportFilename(record.trackingCode, record.photoStoragePath),
     )
-    const reviewerCell = formatSpreadsheetTextCell(record.reviewedBy)
+    const reviewerCell = formatSpreadsheetTextCell(
+      resolveReviewerLabel(record.reviewedBy, reviewerNames),
+    )
     const plantedDate = parsePlantedDateUtc(record.plantedAt)
 
     const row = sheet.addRow([
@@ -547,14 +581,17 @@ function populateRingkasanSheet(
  * "Data Pohon", "Rekap Peserta", and "Ringkasan".
  * Loads exceljs lazily via dynamic import.
  */
-export async function generateTreesExcel(data: readonly TreeRecord[]): Promise<Blob> {
+export async function generateTreesExcel(
+  data: readonly TreeRecord[],
+  options: SpreadsheetExportOptions = {},
+): Promise<Blob> {
   const workbook = await createWorkbook()
   workbook.creator = 'TREE TRACKER'
   workbook.created = new Date()
 
   const { participants, stats } = groupRecordsByParticipant(data)
 
-  populateDataPohonSheet(workbook, data)
+  populateDataPohonSheet(workbook, data, options.reviewerNames)
   populateRekapPesertaSheet(workbook, participants)
   populateRingkasanSheet(workbook, data, stats)
 
@@ -566,7 +603,10 @@ export async function generateTreesExcel(data: readonly TreeRecord[]): Promise<B
  * Builds RFC 4180 CSV content prefixed with UTF-8 BOM from tree records.
  * Columns and photo filenames match Sheet 1 ("Data Pohon") of the Excel export.
  */
-export function buildTreesCsvContent(data: readonly TreeRecord[]): string {
+export function buildTreesCsvContent(
+  data: readonly TreeRecord[],
+  options: SpreadsheetExportOptions = {},
+): string {
   const lines: string[] = [
     TREE_EXPORT_HEADERS.map((header) => escapeCsvField(header)).join(','),
   ]
@@ -591,7 +631,7 @@ export function buildTreesCsvContent(data: readonly TreeRecord[]): string {
       escapeCsvTextIdentifier(photoFilename),
       escapeCsvField(record.notes),
       escapeCsvField(getStatusLabel(record.status)),
-      escapeCsvTextIdentifier(record.reviewedBy),
+      escapeCsvTextIdentifier(resolveReviewerLabel(record.reviewedBy, options.reviewerNames)),
       escapeCsvField(formatTimestampWib(record.reviewedAt)),
       escapeCsvField(record.reviewNote),
       escapeCsvField(formatTimestampWib(record.createdAt)),
@@ -606,8 +646,11 @@ export function buildTreesCsvContent(data: readonly TreeRecord[]): string {
 /**
  * Generates a UTF-8 BOM CSV Blob matching Sheet 1 ("Data Pohon") of the Excel export.
  */
-export function generateTreesCsv(data: readonly TreeRecord[]): Blob {
-  return new Blob([buildTreesCsvContent(data)], { type: CSV_MIME_TYPE })
+export function generateTreesCsv(
+  data: readonly TreeRecord[],
+  options: SpreadsheetExportOptions = {},
+): Blob {
+  return new Blob([buildTreesCsvContent(data, options)], { type: CSV_MIME_TYPE })
 }
 
 /**
@@ -615,10 +658,10 @@ export function generateTreesCsv(data: readonly TreeRecord[]): Blob {
  */
 export async function fetchAndGenerateTreesCsv(
   filter: ExportTreesFilter = {},
-  options: FetchAllTreesOptions = {},
+  options: FetchAllTreesOptions & SpreadsheetExportOptions = {},
 ): Promise<ExportGeneratedResult> {
   const rows = await fetchAllTreesForExport(filter, options)
-  return { blob: generateTreesCsv(rows), rowCount: rows.length }
+  return { blob: generateTreesCsv(rows, options), rowCount: rows.length }
 }
 
 /**
@@ -626,10 +669,10 @@ export async function fetchAndGenerateTreesCsv(
  */
 export async function fetchAndGenerateTreesExcel(
   filter: ExportTreesFilter = {},
-  options: FetchAllTreesOptions = {},
+  options: FetchAllTreesOptions & SpreadsheetExportOptions = {},
 ): Promise<ExportGeneratedResult> {
   const rows = await fetchAllTreesForExport(filter, options)
-  return { blob: await generateTreesExcel(rows), rowCount: rows.length }
+  return { blob: await generateTreesExcel(rows, options), rowCount: rows.length }
 }
 
 /**

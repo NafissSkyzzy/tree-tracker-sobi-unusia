@@ -1,6 +1,7 @@
 /* Scoped layout refinements for /participant/records. Reuses tokens & fonts from canopyField.css. */
 
-.kv-tracking-title {
+@layer components {
+  .kv-tracking-title {
   font-family: "Fredoka", ui-sans-serif, system-ui, sans-serif;
   font-weight: 700;
   line-height: 1.05;
@@ -123,9 +124,10 @@
   text-decoration-color: var(--kv-forest);
 }
 
-.kv-map-shortcut:focus-visible {
-  outline: 2px solid var(--kv-forest);
-  outline-offset: 2px;
+  .kv-map-shortcut:focus-visible {
+    outline: 2px solid var(--kv-forest);
+    outline-offset: 2px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

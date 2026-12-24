@@ -171,7 +171,7 @@ export function LandingMapShowcase({
           <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
             <span className="tt-sticker-tab">Peta Penanaman</span>
             <Link
-              to="/map"
+              to="/participant/map"
               className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2 text-xs font-extrabold text-[#c9f347] underline underline-offset-4 hover:text-[#fffdeb] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c9f347]"
             >
               <Maximize2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" strokeWidth={2.25} />

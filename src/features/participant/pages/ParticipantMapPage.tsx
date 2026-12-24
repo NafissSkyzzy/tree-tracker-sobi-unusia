@@ -32,6 +32,7 @@ export function ParticipantMapPage() {
   const requestIdRef = useRef(0)
   const filterButtonRefs = useRef<Array<HTMLButtonElement | null>>([])
   const { lat, lng } = env.defaultMapCenter
+  const hasConfiguredCenter = lat !== 0 || lng !== 0
 
   const applyPinsResult = useCallback(async (requestId: number) => {
     try {
@@ -266,10 +267,16 @@ export function ParticipantMapPage() {
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <section aria-label="Peta interaktif pohon terverifikasi" className="kv-map-frame min-w-0">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--kv-border)] bg-[var(--kv-lime-tint)] px-4 py-2.5 text-xs">
-            <span className="kv-mono font-medium text-[var(--kv-ink)]">
-              Titik awal: {formatCoordinates(lat, lng, format)}
-            </span>
+          <div
+            className={`flex flex-wrap items-center gap-2 border-b border-[var(--kv-border)] bg-[var(--kv-lime-tint)] px-4 py-2.5 text-xs ${
+              hasConfiguredCenter ? 'justify-between' : 'justify-end'
+            }`}
+          >
+            {hasConfiguredCenter ? (
+              <span className="kv-mono font-medium text-[var(--kv-ink)]">
+                Titik awal: {formatCoordinates(lat, lng, format)}
+              </span>
+            ) : null}
             <span className="font-extrabold text-[var(--kv-forest)]">
               Hanya Terverifikasi (non-PII)
             </span>

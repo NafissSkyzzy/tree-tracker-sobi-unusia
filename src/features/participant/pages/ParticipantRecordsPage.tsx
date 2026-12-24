@@ -30,9 +30,9 @@ const trackingCodeSchema = z
 type LookupStatus = 'idle' | 'loading' | 'found' | 'not_found' | 'error'
 
 export function ParticipantRecordsPage() {
-  const [searchParams] = useSearchParams()
-  const initialCode = searchParams.get('code')?.trim().toUpperCase() ?? ''
-  const [trackingCodeInput, setTrackingCodeInput] = useState(initialCode)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const urlCode = searchParams.get('code')?.trim().toUpperCase() ?? ''
+  const [trackingCodeInput, setTrackingCodeInput] = useState(urlCode)
   const [inputError, setInputError] = useState<string | null>(null)
   const [lookupStatus, setLookupStatus] = useState<LookupStatus>('idle')
   const [lookupResult, setLookupResult] = useState<TrackingCodeLookupResult | null>(null)
@@ -40,6 +40,7 @@ export function ParticipantRecordsPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
   const requestIdRef = useRef(0)
+  const lastHandledUrlCodeRef = useRef<string | null>(null)
 
   useEffect(() => {
     return () => {
@@ -86,6 +87,37 @@ export function ParticipantRecordsPage() {
     }
   }, [])
 
+  useEffect(() => {
+    if (!urlCode) {
+      lastHandledUrlCodeRef.current = null
+      return
+    }
+    if (urlCode === lastHandledUrlCodeRef.current) return
+
+    let cancelled = false
+    const timer = window.setTimeout(() => {
+      if (cancelled) return
+      lastHandledUrlCodeRef.current = urlCode
+      setTrackingCodeInput(urlCode)
+
+      const parsed = trackingCodeSchema.safeParse(urlCode)
+      if (!parsed.success) {
+        setInputError(parsed.error.issues[0]?.message ?? 'Masukkan Kode Pelacakan yang valid.')
+        setLookupResult(null)
+        setLookupStatus('idle')
+        return
+      }
+
+      setInputError(null)
+      void executeLookup(parsed.data)
+    }, 0)
+
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [urlCode, executeLookup])
+
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (lookupStatus === 'loading') return
@@ -110,40 +142,44 @@ export function ParticipantRecordsPage() {
 
   function handleClear() {
     requestIdRef.current += 1
+    lastHandledUrlCodeRef.current = null
     setTrackingCodeInput('')
     setInputError(null)
     setLastSearchedCode(null)
     setLookupResult(null)
     setErrorMessage(null)
     setLookupStatus('idle')
+    if (searchParams.has('code')) {
+      setSearchParams({}, { replace: true })
+    }
   }
 
   const isSearching = lookupStatus === 'loading'
 
   return (
-  <div className="kv-field mx-auto w-full max-w-2xl space-y-5 px-4 pt-6 sm:px-0 sm:pt-10">
-    <div className="relative z-20 mb-3 flex justify-start px-3 sm:-mb-[52px] sm:px-5">
-      <Link
-        to="/"
-        aria-label="Kembali ke beranda"
-        className="inline-flex items-center gap-2 rounded-full border border-[#D5E7C8] bg-[#FFFDEB] px-3.5 py-2 text-xs font-bold text-[#123D1B] shadow-[0_2px_0_#B8D5A5] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_4px_0_#B8D5A5] active:translate-y-0 active:shadow-none"
-      >
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 24 24"
-          fill="none"
-          className="h-4 w-4"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+    <div className="kv-field mx-auto w-full max-w-2xl space-y-5">
+      <div className="flex justify-start">
+        <Link
+          to="/"
+          aria-label="Kembali ke beranda"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#D5E7C8] bg-[#FFFDEB] px-4 py-2 text-xs font-bold text-[#123D1B] shadow-[0_2px_0_#B8D5A5] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_4px_0_#B8D5A5] active:translate-y-0 active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#164F20]"
         >
-          <path d="M19 12H5" />
-          <path d="m12 19-7-7 7-7" />
-        </svg>
-        <span>Beranda</span>
-      </Link>
-    </div>
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            className="h-4 w-4"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M19 12H5" />
+            <path d="m12 19-7-7 7-7" />
+          </svg>
+          <span>Beranda</span>
+        </Link>
+      </div>
 
     <TrackingCanopyHero />
 

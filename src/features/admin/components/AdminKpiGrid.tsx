@@ -37,12 +37,17 @@ export function AdminKpiGrid({
   status,
   className,
 }: AdminKpiGridProps) {
-  const colClass = items.length === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-4'
+  const colClass =
+    items.length === 3
+      ? 'sm:grid-cols-3'
+      : items.length >= 5
+        ? 'sm:grid-cols-3 lg:grid-cols-5'
+        : 'sm:grid-cols-4'
 
   return (
     <section aria-label={ariaLabel} aria-busy={status === 'loading'} className={className}>
       <dl className={cn('grid grid-cols-2 gap-3', colClass)}>
-        {items.map((item) => {
+        {items.map((item, index) => {
           const tone = item.tone ?? 'default'
           const displayValue =
             status === 'loading'
@@ -50,18 +55,25 @@ export function AdminKpiGrid({
               : status === 'error'
                 ? 'Tidak tersedia'
                 : (item.value ?? '-')
+          const spanClass =
+            items.length === 5 && index === items.length - 1
+              ? 'col-span-2 sm:col-span-1'
+              : undefined
 
           return (
             <div
               key={item.label}
-              className="rounded-[var(--radius-surface)] border border-border bg-surface px-4 py-3.5 sm:px-5 sm:py-4"
+              className={cn(
+                'rounded-[var(--radius-surface)] border border-border bg-surface px-4 py-3.5 sm:px-5 sm:py-4',
+                spanClass,
+              )}
             >
-              <dt className="flex items-center justify-between gap-2 text-xs font-semibold text-ink-muted">
-                <span className="truncate">{item.label}</span>
+              <dt className="flex items-start justify-between gap-2 text-xs leading-4 font-semibold text-ink-muted">
+                <span>{item.label}</span>
                 {tone !== 'default' ? (
                   <span
                     aria-hidden="true"
-                    className={cn('h-2 w-2 shrink-0 rounded-full', DOT_TONE_CLASSES[tone])}
+                    className={cn('mt-1 h-2 w-2 shrink-0 rounded-full', DOT_TONE_CLASSES[tone])}
                   />
                 ) : null}
               </dt>

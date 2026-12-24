@@ -52,39 +52,43 @@ export const router = createBrowserRouter([
     ],
   },
   {
-  path: '/participant/records',
-  element: (
-    <LazyRoute>
-      <ParticipantRecordsPage />
-    </LazyRoute>
-  ),
-},
-{
-  path: '/participant',
-  element: <ParticipantShell />,
-  children: [
-    {
-      index: true,
-      element: <Navigate to="/participant/new" replace />,
-    },
-    {
-      path: 'new',
-      element: (
-        <LazyRoute>
-          <ParticipantNewTreePage />
-        </LazyRoute>
-      ),
-    },
-    {
-      path: 'map',
-      element: (
-        <LazyRoute>
-          <ParticipantMapPage />
-        </LazyRoute>
-      ),
-    },
-  ],
-},
+    path: '/map',
+    element: <Navigate to="/participant/map" replace />,
+  },
+  {
+    path: '/participant',
+    element: <ParticipantShell />,
+    children: [
+      {
+        index: true,
+        element: <Navigate to="/participant/new" replace />,
+      },
+      {
+        path: 'new',
+        element: (
+          <LazyRoute>
+            <ParticipantNewTreePage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'records',
+        element: (
+          <LazyRoute>
+            <ParticipantRecordsPage />
+          </LazyRoute>
+        ),
+      },
+      {
+        path: 'map',
+        element: (
+          <LazyRoute>
+            <ParticipantMapPage />
+          </LazyRoute>
+        ),
+      },
+    ],
+  },
   {
     path: '/admin',
     element: <AdminAuthBoundary />,

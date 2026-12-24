@@ -5,6 +5,7 @@ import { Badge, Button, Drawer, FormField, Textarea } from '@/components/ui'
 import {
   adminSetTreeStatus,
   getAdminTreePhotoUrl,
+  type AdminDisplayNameMap,
   type AdminReviewStatus,
   type AdminSetTreeStatusResult,
 } from '@/features/admin/api/treesAdminApi'
@@ -275,15 +276,18 @@ function TreePhotoPreview({ photoStoragePath, speciesName }: TreePhotoPreviewPro
 
 export interface TreeReviewDetailDrawerProps {
   record: TreeRecord | null
+  reviewerNames?: AdminDisplayNameMap | undefined
   onClose: () => void
   onStatusUpdated: (updated: AdminSetTreeStatusResult) => void
 }
 
 function DrawerContent({
   record,
+  reviewerNames,
   onStatusUpdated,
 }: {
   record: TreeRecord
+  reviewerNames?: AdminDisplayNameMap | undefined
   onStatusUpdated: (updated: AdminSetTreeStatusResult) => void
 }) {
   const [pendingAction, setPendingAction] = useState<AdminReviewStatus | null>(null)
@@ -411,20 +415,34 @@ function DrawerContent({
         </dl>
       </section>
 
-      {record.reviewedAt || record.reviewNote ? (
+      {record.reviewedBy || record.reviewedAt || record.reviewNote || record.status === 'rejected' ? (
         <section
           aria-label="Riwayat pemeriksaan"
           className="space-y-2 border-t border-border pt-4 text-sm"
         >
-          <h3 className="text-xs font-semibold text-ink-secondary">Pemeriksaan terakhir</h3>
+          <h3 className="text-xs font-semibold text-ink-secondary">
+            {record.status === 'rejected' ? 'Alasan Penolakan' : 'Pemeriksaan terakhir'}
+          </h3>
+          {record.reviewedBy ? (
+            <p className="text-xs text-ink-muted">
+              Pemeriksa:{' '}
+              <span className="font-semibold text-ink">
+                {reviewerNames?.[record.reviewedBy] ?? 'Admin'}
+              </span>
+            </p>
+          ) : null}
           {record.reviewedAt ? (
             <p className="font-mono text-xs text-ink-muted">
               Diperiksa: {formatDateTimeId(record.reviewedAt, 'medium')}
             </p>
           ) : null}
-          {record.reviewNote ? (
+          {record.reviewNote?.trim() ? (
             <p className="rounded-[var(--radius-control)] border border-border bg-canvas p-3 text-xs leading-5 text-ink">
               {record.reviewNote}
+            </p>
+          ) : record.status === 'rejected' ? (
+            <p className="rounded-[var(--radius-control)] border border-status-warning-border bg-status-warning-bg p-3 text-xs leading-5 text-status-warning">
+              Tidak ada alasan penolakan tercatat.
             </p>
           ) : null}
         </section>
@@ -515,6 +533,7 @@ function DrawerContent({
 
 export function TreeReviewDetailDrawer({
   record,
+  reviewerNames,
   onClose,
   onStatusUpdated,
 }: TreeReviewDetailDrawerProps) {
@@ -530,6 +549,7 @@ export function TreeReviewDetailDrawer({
         <DrawerContent
           key={record.id}
           record={record}
+          reviewerNames={reviewerNames}
           onStatusUpdated={onStatusUpdated}
         />
       ) : null}

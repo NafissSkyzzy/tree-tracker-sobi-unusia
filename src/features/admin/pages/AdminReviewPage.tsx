@@ -11,7 +11,9 @@ import {
   type TableColumn,
 } from '@/components/ui'
 import {
+  getAdminDisplayNames,
   getAdminTrees,
+  type AdminDisplayNameMap,
   type AdminSetTreeStatusResult,
 } from '@/features/admin/api/treesAdminApi'
 import { TreeReviewDetailDrawer } from '@/features/admin/components/TreeReviewDetailDrawer'
@@ -21,7 +23,31 @@ import type { TreeRecord, TreeStatus } from '@/types'
 
 type QueueFilter = 'all' | TreeStatus
 
-const INITIAL_TREES: TreeRecord[] = []
+interface ReviewPageData {
+  trees: TreeRecord[]
+  reviewerNames: AdminDisplayNameMap
+}
+
+const INITIAL_REVIEW_DATA: ReviewPageData = {
+  trees: [],
+  reviewerNames: {},
+}
+
+async function fetchReviewPageData(): Promise<ReviewPageData> {
+  const [treesResult, namesResult] = await Promise.allSettled([
+    getAdminTrees(),
+    getAdminDisplayNames(),
+  ])
+
+  if (treesResult.status === 'rejected') {
+    throw treesResult.reason
+  }
+
+  return {
+    trees: treesResult.value,
+    reviewerNames: namesResult.status === 'fulfilled' ? namesResult.value : {},
+  }
+}
 
 const FILTER_LABELS: Record<QueueFilter, string> = {
   all: 'Semua',
@@ -31,11 +57,19 @@ const FILTER_LABELS: Record<QueueFilter, string> = {
 }
 
 export function AdminReviewPage() {
-  const { status, data: trees, errorMessage, refresh, setData: setTrees } = useAdminQuery(
-    getAdminTrees,
-    INITIAL_TREES,
+  const {
+    status,
+    data: reviewData,
+    errorMessage,
+    refresh,
+    setData: setReviewData,
+  } = useAdminQuery(
+    fetchReviewPageData,
+    INITIAL_REVIEW_DATA,
     'Gagal memuat daftar dokumentasi pohon.',
   )
+  const trees = reviewData.trees
+  const reviewerNames = reviewData.reviewerNames
 
   const [filter, setFilter] = useState<QueueFilter>('all')
   const [search, setSearch] = useState('')
@@ -97,8 +131,9 @@ export function AdminReviewPage() {
 
   const handleStatusUpdated = useCallback(
     (updated: AdminSetTreeStatusResult) => {
-      setTrees((prev) =>
-        prev.map((row) =>
+      setReviewData((prev) => ({
+        ...prev,
+        trees: prev.trees.map((row) =>
           row.id === updated.id
             ? {
                 ...row,
@@ -110,12 +145,12 @@ export function AdminReviewPage() {
               }
             : row,
         ),
-      )
+      }))
 
       const statusText = TREE_STATUS_META[updated.status].label
       setFeedback(`Status ${updated.trackingCode} diubah menjadi ${statusText}.`)
     },
-    [setTrees],
+    [setReviewData],
   )
 
   const columns = useMemo<readonly TableColumn<TreeRecord>[]>(
@@ -304,6 +339,7 @@ export function AdminReviewPage() {
 
       <TreeReviewDetailDrawer
         record={selectedRecord}
+        reviewerNames={reviewerNames}
         onClose={handleCloseDrawer}
         onStatusUpdated={handleStatusUpdated}
       />

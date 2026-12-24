@@ -15,6 +15,12 @@ export interface DrawerProps {
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
+function getVisibleFocusables(container: HTMLElement): HTMLElement[] {
+  return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+    (el) => el.getClientRects().length > 0 && window.getComputedStyle(el).visibility !== 'hidden',
+  )
+}
+
 export function Drawer({
   open,
   title,
@@ -26,6 +32,11 @@ export function Drawer({
   const titleId = useId()
   const panelRef = useRef<HTMLDivElement>(null)
   const previousFocusRef = useRef<HTMLElement | null>(null)
+  const onCloseRef = useRef(onClose)
+
+  useEffect(() => {
+    onCloseRef.current = onClose
+  }, [onClose])
 
   useEffect(() => {
     if (!open) return
@@ -37,33 +48,44 @@ export function Drawer({
     document.body.style.overflow = 'hidden'
 
     const panel = panelRef.current
-    const focusables = panel
-      ? Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR))
-      : []
-    const firstFocusable = focusables[0]
-    firstFocusable?.focus()
+    const initialFocusables = panel ? getVisibleFocusables(panel) : []
+    const firstFocusable = initialFocusables[0]
+    if (firstFocusable) {
+      firstFocusable.focus()
+    } else {
+      panel?.focus()
+    }
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         event.preventDefault()
-        onClose()
+        onCloseRef.current()
         return
       }
       if (event.key !== 'Tab' || !panel) return
 
-      const currentFocusables = Array.from(
-        panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
-      )
-      if (currentFocusables.length === 0) return
+      const currentFocusables = getVisibleFocusables(panel)
+      if (currentFocusables.length === 0) {
+        event.preventDefault()
+        panel.focus()
+        return
+      }
 
       const first = currentFocusables[0]
       const last = currentFocusables[currentFocusables.length - 1]
       if (!first || !last) return
 
-      if (event.shiftKey && document.activeElement === first) {
+      const active = document.activeElement
+      if (!panel.contains(active)) {
+        event.preventDefault()
+        ;(event.shiftKey ? last : first).focus()
+        return
+      }
+
+      if (event.shiftKey && active === first) {
         event.preventDefault()
         last.focus()
-      } else if (!event.shiftKey && document.activeElement === last) {
+      } else if (!event.shiftKey && active === last) {
         event.preventDefault()
         first.focus()
       }
@@ -73,9 +95,13 @@ export function Drawer({
     return () => {
       document.removeEventListener('keydown', handleKeyDown)
       document.body.style.overflow = previousOverflow
-      previousFocusRef.current?.focus()
+      const prev = previousFocusRef.current
+      previousFocusRef.current = null
+      if (prev && prev.isConnected) {
+        prev.focus()
+      }
     }
-  }, [open, onClose])
+  }, [open])
 
   if (!open) return null
 
@@ -88,11 +114,12 @@ export function Drawer({
       />
       <div
         ref={panelRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         className={cn(
-          'relative z-10 flex h-full w-full max-w-[18rem] flex-col bg-surface border-border',
+          'relative z-10 flex h-full w-full max-w-[18rem] flex-col bg-surface border-border focus:outline-none',
           side === 'left' ? 'mr-auto border-r' : 'ml-auto border-l',
           className,
         )}

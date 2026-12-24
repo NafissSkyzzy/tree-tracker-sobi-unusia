@@ -1,7 +1,10 @@
 import { requireSupabaseClient } from '@/lib/supabase'
 import type { Database, TreeRecord, TreeStatus } from '@/types'
 
-type TreeRow = Database['public']['Tables']['trees']['Row']
+type TreeRow = Omit<
+  Database['public']['Tables']['trees']['Row'],
+  'client_request_id' | 'request_fingerprint'
+>
 
 export const EXPORT_PAGE_SIZE = 500
 export const DEFAULT_PHOTO_DOWNLOAD_CONCURRENCY = 4

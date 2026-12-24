@@ -19,6 +19,7 @@ import {
 import { Badge, Button, Card } from '@/components/ui'
 import { env } from '@/config/env'
 import { fetchAllTreesForExport } from '@/features/admin/api/exportAdminApi'
+import type { AdminDisplayNameMap } from '@/features/admin/api/treesAdminApi'
 import {
   createTreeTrackerFolder,
   createTreeTrackerSubfolders,
@@ -111,6 +112,7 @@ interface ResumeContext {
 export interface GoogleDriveBackupSectionProps {
   /** Currently visible dataset from the export page (filtered when hasActiveFilter is true). */
   records: readonly TreeRecord[]
+  reviewerNames?: AdminDisplayNameMap | undefined
   hasActiveFilter: boolean
   isPreviewFresh: boolean
   /** Incremented whenever the admin refreshes data so cached full archive data invalidates cleanly. */
@@ -162,6 +164,7 @@ function getModeLabel(mode: BackupMode): string {
 
 export function GoogleDriveBackupSection({
   records,
+  reviewerNames,
   hasActiveFilter,
   isPreviewFresh,
   refreshVersion,
@@ -583,7 +586,7 @@ export function GoogleDriveBackupSection({
           } else {
             setActiveStepLabel(`Menyiapkan dan mengunggah ${DRIVE_EXCEL_FILENAME}...`)
             try {
-              const xlsxBlob = await generateTreesExcel(datasetRecords)
+              const xlsxBlob = await generateTreesExcel(datasetRecords, { reviewerNames })
               const uploaded = await uploadExportDataToDrive({
                 blob: xlsxBlob,
                 filename: DRIVE_EXCEL_FILENAME,
@@ -620,7 +623,7 @@ export function GoogleDriveBackupSection({
           } else {
             setActiveStepLabel(`Menyiapkan dan mengunggah ${DRIVE_CSV_FILENAME}...`)
             try {
-              const csvBlob = generateTreesCsv(datasetRecords)
+              const csvBlob = generateTreesCsv(datasetRecords, { reviewerNames })
               const uploaded = await uploadExportDataToDrive({
                 blob: csvBlob,
                 filename: DRIVE_CSV_FILENAME,
@@ -814,6 +817,7 @@ export function GoogleDriveBackupSection({
       knownFullRecords,
       prepareFolders,
       refreshVersion,
+      reviewerNames,
     ],
   )
 

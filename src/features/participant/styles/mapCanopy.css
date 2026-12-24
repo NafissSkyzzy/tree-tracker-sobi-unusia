@@ -1,7 +1,8 @@
-/* Scoped Tropical Canopy Sticker-Editorial styles for /participant/map and /map.
+/* Scoped Tropical Canopy Sticker-Editorial styles for /participant/map (also target of /map redirect).
    Reuses fonts and --kv-* tokens from canopyField.css. */
 
-.kv-map-title {
+@layer components {
+  .kv-map-title {
   font-family: "Fredoka", ui-sans-serif, system-ui, sans-serif;
   font-weight: 700;
   line-height: 1.05;
@@ -114,10 +115,11 @@
   font-size: 0.8125rem;
 }
 
-.kv-map-ghost-sm {
-  padding: 0.375rem 0.625rem;
-  font-size: 0.75rem;
-  font-weight: 800;
+  .kv-map-ghost-sm {
+    padding: 0.375rem 0.625rem;
+    font-size: 0.75rem;
+    font-weight: 800;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

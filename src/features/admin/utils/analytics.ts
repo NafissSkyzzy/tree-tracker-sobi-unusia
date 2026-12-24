@@ -5,6 +5,7 @@ import {
 } from '@/features/participant/constants/formOptions'
 import { SPECIES_MARKER_COLORS } from '@/features/plantings/constants/mapStyles'
 import type { TreeSpecies, TreeStatus } from '@/types'
+import { getJakartaYearMonth } from '@/utils/date'
 
 export type AnalyticsPeriod =
   | 'all'
@@ -115,8 +116,7 @@ export function getPeriodBounds(
   period: AnalyticsPeriod,
   referenceDate: Date = new Date(),
 ): { start: number; end: number } | null {
-  const currentYear = referenceDate.getFullYear()
-  const currentMonth = referenceDate.getMonth() + 1
+  const { year: currentYear, month: currentMonth } = getJakartaYearMonth(referenceDate)
   const currentIndex = toMonthIndex(currentYear, currentMonth)
 
   switch (period) {

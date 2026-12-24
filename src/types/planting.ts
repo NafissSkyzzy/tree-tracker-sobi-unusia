@@ -59,6 +59,8 @@ export interface SubmitTreeInput {
   plantedAt: string
   photoStoragePath: string
   notes?: string | null | undefined
+  clientRequestId?: string | null | undefined
+  photoSha256?: string | null | undefined
 }
 
 export interface SubmitTreeResult {
