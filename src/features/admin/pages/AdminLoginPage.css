@@ -1,0 +1,243 @@
+.md3-login-canvas {
+  background:
+    radial-gradient(ellipse 68% 58% at 10% 10%, rgba(168, 224, 108, 0.14) 0%, rgba(168, 224, 108, 0) 68%),
+    radial-gradient(ellipse 62% 54% at 92% 90%, rgba(38, 107, 47, 0.09) 0%, rgba(38, 107, 47, 0) 70%),
+    linear-gradient(180deg, #fafbf8 0%, #f3f7ef 56%, #f6f9f3 100%);
+  color: #142618;
+  font-family: "Nunito", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.md3-login-heading {
+  font-family: "Fredoka", ui-sans-serif, system-ui, sans-serif;
+}
+
+.md3-login-card {
+  border: 1px solid #dce5d7;
+  border-radius: 28px;
+  background-color: #ffffff;
+  box-shadow:
+    0 1px 2px rgba(18, 52, 26, 0.05),
+    0 12px 32px -10px rgba(18, 52, 26, 0.11);
+}
+
+.md3-login-leaf-top {
+  opacity: 0.16;
+  transform: rotate(18deg);
+  filter: blur(1.4px);
+}
+
+.md3-login-leaf-bottom {
+  opacity: 0.14;
+  transform: scaleX(-1) rotate(-14deg);
+  filter: blur(1.6px);
+}
+
+@media (min-width: 640px) {
+  .md3-login-leaf-top {
+    opacity: 0.24;
+    filter: blur(0.8px);
+  }
+
+  .md3-login-leaf-bottom {
+    opacity: 0.2;
+    filter: blur(1px);
+  }
+}
+
+/* Material Design 3 Outlined Text Field */
+.md3-outlined-field {
+  position: relative;
+}
+
+.md3-outlined-input {
+  width: 100%;
+  height: 56px;
+  border: 1px solid #6e7f71;
+  border-radius: 12px;
+  background-color: #ffffff;
+  padding: 16px 16px;
+  font-family: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #142618;
+  transition:
+    border-color 150ms cubic-bezier(0.2, 0, 0, 1),
+    box-shadow 150ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.md3-outlined-input--with-trailing {
+  padding-right: 56px;
+}
+
+.md3-outlined-input:hover:not(:disabled):not(:focus) {
+  border-color: #2b4431;
+}
+
+.md3-outlined-input:focus {
+  outline: none;
+  border-width: 2px;
+  border-color: #164f20;
+  padding-left: 15px;
+  padding-right: 15px;
+  box-shadow: 0 0 0 3px rgba(22, 79, 32, 0.14);
+}
+
+.md3-outlined-input--with-trailing:focus {
+  padding-right: 55px;
+}
+
+.md3-outlined-input[aria-invalid="true"] {
+  border-width: 1.5px;
+  border-color: #ba1a1a;
+}
+
+.md3-outlined-input[aria-invalid="true"]:hover:not(:disabled):not(:focus) {
+  border-color: #8c1d18;
+}
+
+.md3-outlined-input[aria-invalid="true"]:focus {
+  border-width: 2px;
+  border-color: #ba1a1a;
+  box-shadow: 0 0 0 3px rgba(186, 26, 26, 0.14);
+}
+
+.md3-outlined-input:disabled {
+  border-color: #cbd4c7;
+  background-color: #f6f8f5;
+  color: #516155;
+}
+
+.md3-outlined-input:-webkit-autofill,
+.md3-outlined-input:-webkit-autofill:hover,
+.md3-outlined-input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 100px #ffffff inset;
+  -webkit-text-fill-color: #142618;
+  caret-color: #142618;
+  transition: background-color 9999s ease-out 0s;
+}
+
+.md3-outlined-label {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  transform-origin: left center;
+  padding: 0 4px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1;
+  color: #4a5e4f;
+  pointer-events: none;
+  border-radius: 4px;
+  transition:
+    top 150ms cubic-bezier(0.2, 0, 0, 1),
+    transform 150ms cubic-bezier(0.2, 0, 0, 1),
+    font-size 150ms cubic-bezier(0.2, 0, 0, 1),
+    color 150ms cubic-bezier(0.2, 0, 0, 1),
+    background-color 150ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.md3-outlined-input:focus ~ .md3-outlined-label,
+.md3-outlined-input:not(:placeholder-shown) ~ .md3-outlined-label,
+.md3-outlined-input:autofill ~ .md3-outlined-label,
+.md3-outlined-input:-webkit-autofill ~ .md3-outlined-label,
+.md3-outlined-input[data-filled="true"] ~ .md3-outlined-label {
+  top: 0;
+  transform: translateY(-50%);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.015em;
+  background-color: #ffffff;
+}
+
+.md3-outlined-input:focus ~ .md3-outlined-label {
+  color: #164f20;
+}
+
+.md3-outlined-input[aria-invalid="true"] ~ .md3-outlined-label,
+.md3-outlined-input[aria-invalid="true"]:focus ~ .md3-outlined-label {
+  color: #ba1a1a;
+}
+
+.md3-outlined-input:disabled ~ .md3-outlined-label {
+  color: #516155;
+  background-color: transparent;
+}
+
+.md3-outlined-input:disabled:not(:placeholder-shown) ~ .md3-outlined-label,
+.md3-outlined-input:disabled[data-filled="true"] ~ .md3-outlined-label {
+  background: linear-gradient(180deg, #ffffff 50%, #f6f8f5 50%);
+}
+
+/* Material Design 3 Filled Button */
+.md3-filled-btn {
+  display: inline-flex;
+  min-height: 48px;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 9999px;
+  background-color: #164f20;
+  padding: 0 24px;
+  font-family: inherit;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: #ffffff;
+  transition:
+    background-color 150ms cubic-bezier(0.2, 0, 0, 1),
+    box-shadow 150ms cubic-bezier(0.2, 0, 0, 1),
+    transform 120ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.md3-filled-btn:hover:not(:disabled) {
+  background-color: #12431b;
+  box-shadow:
+    0 1px 3px rgba(18, 52, 26, 0.2),
+    0 4px 10px -2px rgba(18, 52, 26, 0.16);
+}
+
+.md3-filled-btn:active:not(:disabled) {
+  background-color: #0e3515;
+  box-shadow: none;
+  transform: translateY(1px);
+}
+
+.md3-filled-btn:focus-visible {
+  outline: 2px solid #164f20;
+  outline-offset: 3px;
+}
+
+.md3-filled-btn:disabled {
+  background-color: #e2e7df;
+  color: #516155;
+  box-shadow: none;
+}
+
+.md3-btn-spinner {
+  width: 18px;
+  height: 18px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .md3-btn-spinner {
+    animation: md3-btn-spin 0.85s linear infinite;
+  }
+}
+
+@keyframes md3-btn-spin {
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .md3-outlined-input,
+  .md3-outlined-label,
+  .md3-filled-btn {
+    transition-duration: 0.01ms;
+  }
+}
