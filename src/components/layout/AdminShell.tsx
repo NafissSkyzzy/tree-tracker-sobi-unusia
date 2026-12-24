@@ -1,6 +1,7 @@
 import { useState, type ComponentType } from 'react'
 import {
   BarChart3,
+  Download,
   LayoutGrid,
   LogOut,
   MapPin,
@@ -29,6 +30,7 @@ const PRIMARY_NAV_ITEMS: readonly AdminNavItem[] = [
   { to: '/admin/map', label: 'Peta Penanaman', icon: MapPin, end: false },
   { to: '/admin/analytics', label: 'Analitik', icon: BarChart3, end: false },
   { to: '/admin/participants', label: 'Peserta', icon: Users, end: false },
+  { to: '/admin/export', label: 'Ekspor Data', icon: Download, end: false },
 ]
 
 const SETTINGS_NAV_ITEM: AdminNavItem = {

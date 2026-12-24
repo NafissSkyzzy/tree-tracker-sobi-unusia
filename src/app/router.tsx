@@ -4,6 +4,7 @@ import { AdminAuthBoundary } from '@/features/admin/AdminAuthBoundary'
 import { RequireAdmin } from '@/features/auth'
 import {
   AdminAnalyticsPage,
+  AdminExportPage,
   AdminLoginPage,
   AdminMapPage,
   AdminOverviewPage,
@@ -140,6 +141,14 @@ export const router = createBrowserRouter([
             element: (
               <LazyRoute>
                 <AdminParticipantsPage />
+              </LazyRoute>
+            ),
+          },
+          {
+            path: 'export',
+            element: (
+              <LazyRoute>
+                <AdminExportPage />
               </LazyRoute>
             ),
           },

@@ -37,6 +37,21 @@ const supabaseAnonKeySchema = z
     message: 'Jangan masukkan secret key ke VITE_SUPABASE_ANON_KEY. Gunakan publishable key atau anon key.',
   })
 
+const GOOGLE_CLIENT_ID_PATTERN =
+  /^[0-9]+-[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$/
+
+const googleClientIdSchema = z
+  .string()
+  .min(1)
+  .refine((value) => !value.startsWith('GOCSPX-'), {
+    message:
+      'Jangan masukkan Client Secret ke VITE_GOOGLE_CLIENT_ID. Gunakan OAuth Web Client ID publik (*.apps.googleusercontent.com).',
+  })
+  .refine((value) => GOOGLE_CLIENT_ID_PATTERN.test(value), {
+    message:
+      'Format VITE_GOOGLE_CLIENT_ID tidak valid. Gunakan OAuth Web Client ID berakhiran .apps.googleusercontent.com.',
+  })
+
 const rawEnvSchema = z.object({
   VITE_SUPABASE_URL: supabaseUrlSchema.optional(),
   VITE_SUPABASE_ANON_KEY: supabaseAnonKeySchema.optional(),
@@ -51,10 +66,44 @@ export interface AppEnv {
   supabaseUrl: string | null
   supabaseAnonKey: string | null
   isSupabaseConfigured: boolean
+  googleClientId: string | null
+  isGoogleDriveConfigured: boolean
+  googleDriveConfigError: string | null
   defaultMapCenter: { lat: number; lng: number }
   defaultMapZoom: number
   missingKeys: readonly string[]
   validationErrors: readonly string[]
+}
+
+function parseGoogleDriveEnv(rawClientId: string | undefined): {
+  googleClientId: string | null
+  isGoogleDriveConfigured: boolean
+  googleDriveConfigError: string | null
+} {
+  const normalizedClientId = emptyToUndefined(rawClientId)
+  if (!normalizedClientId) {
+    return {
+      googleClientId: null,
+      isGoogleDriveConfigured: false,
+      googleDriveConfigError: null,
+    }
+  }
+
+  const parsed = googleClientIdSchema.safeParse(normalizedClientId)
+  if (!parsed.success) {
+    return {
+      googleClientId: null,
+      isGoogleDriveConfigured: false,
+      googleDriveConfigError:
+        parsed.error.issues[0]?.message ?? 'Format VITE_GOOGLE_CLIENT_ID tidak valid.',
+    }
+  }
+
+  return {
+    googleClientId: parsed.data,
+    isGoogleDriveConfigured: true,
+    googleDriveConfigError: null,
+  }
 }
 
 function emptyToUndefined(value: string | undefined): string | undefined {
@@ -73,6 +122,9 @@ export function loadAppEnv(raw: ImportMetaEnv = import.meta.env): AppEnv {
     VITE_DEFAULT_MAP_ZOOM: emptyToUndefined(raw.VITE_DEFAULT_MAP_ZOOM),
   }
 
+  // Validated independently so a missing/invalid Google Client ID never affects Supabase configuration.
+  const googleEnv = parseGoogleDriveEnv(raw.VITE_GOOGLE_CLIENT_ID)
+
   const parsed = rawEnvSchema.safeParse(normalized)
   const missingKeys: string[] = []
   if (!normalized.VITE_SUPABASE_URL) missingKeys.push('VITE_SUPABASE_URL')
@@ -89,6 +141,7 @@ export function loadAppEnv(raw: ImportMetaEnv = import.meta.env): AppEnv {
       supabaseUrl: null,
       supabaseAnonKey: null,
       isSupabaseConfigured: false,
+      ...googleEnv,
       defaultMapCenter: { lat: 0, lng: 0 },
       defaultMapZoom: 5,
       missingKeys,
@@ -104,6 +157,7 @@ export function loadAppEnv(raw: ImportMetaEnv = import.meta.env): AppEnv {
     supabaseUrl,
     supabaseAnonKey,
     isSupabaseConfigured: Boolean(supabaseUrl && supabaseAnonKey),
+    ...googleEnv,
     defaultMapCenter: {
       lat: parsed.data.VITE_DEFAULT_MAP_LAT,
       lng: parsed.data.VITE_DEFAULT_MAP_LNG,

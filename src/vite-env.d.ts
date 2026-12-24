@@ -7,6 +7,7 @@ interface ImportMetaEnv {
   readonly VITE_DEFAULT_MAP_LAT?: string
   readonly VITE_DEFAULT_MAP_LNG?: string
   readonly VITE_DEFAULT_MAP_ZOOM?: string
+  readonly VITE_GOOGLE_CLIENT_ID?: string
 }
 
 interface ImportMeta {

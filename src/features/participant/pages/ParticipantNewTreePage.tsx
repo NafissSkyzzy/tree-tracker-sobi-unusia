@@ -27,6 +27,11 @@ import {
   STUDY_PROGRAM_OPTIONS,
   TREE_SPECIES_OPTIONS,
 } from '../constants/formOptions'
+import {
+  compressTreePhoto,
+  resolveAcceptedPhotoMime,
+  type CompressedPhotoResult,
+} from '../utils/compressTreePhoto'
 import '../styles/canopyField.css'
 
 const MAX_GPS_FUTURE_SKEW_MS = 10 * 60 * 1000
@@ -174,8 +179,11 @@ export function ParticipantNewTreePage() {
   const [geoMessage, setGeoMessage] = useState<string | null>(null)
 
   const [photoFile, setPhotoFile] = useState<File | null>(null)
+  const [photoMeta, setPhotoMeta] = useState<Omit<CompressedPhotoResult, 'file'> | null>(null)
   const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string | null>(null)
+  const [isCompressingPhoto, setIsCompressingPhoto] = useState(false)
   const [uploadedPhotoPath, setUploadedPhotoPath] = useState<string | null>(null)
+  const compressionRequestIdRef = useRef(0)
   const cameraInputRef = useRef<HTMLInputElement>(null)
   const galleryInputRef = useRef<HTMLInputElement>(null)
 
@@ -216,6 +224,7 @@ export function ParticipantNewTreePage() {
   }
 
   function resetForm() {
+    compressionRequestIdRef.current += 1
     if (photoFile) {
       clearUploadedPhotoPath(photoFile)
     }
@@ -232,7 +241,9 @@ export function ParticipantNewTreePage() {
     setGeoStatus('idle')
     setGeoMessage(null)
     setPhotoFile(null)
+    setPhotoMeta(null)
     setPhotoPreviewUrl(null)
+    setIsCompressingPhoto(false)
     setUploadedPhotoPath(null)
     setNotes('')
     setErrors({})
@@ -321,12 +332,12 @@ export function ParticipantNewTreePage() {
     )
   }
 
-  function handlePhotoChange(event: ChangeEvent<HTMLInputElement>) {
+  async function handlePhotoChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file || isSubmitting) return
 
-    if (!ALLOWED_PHOTO_MIME_TYPES.includes(file.type)) {
+    if (!resolveAcceptedPhotoMime(file)) {
       setErrors((prev) => ({
         ...prev,
         photo: 'Format foto tidak didukung. Gunakan file JPEG, PNG, atau WebP.',
@@ -350,6 +361,7 @@ export function ParticipantNewTreePage() {
       return
     }
 
+    const requestId = ++compressionRequestIdRef.current
     if (photoFile) {
       clearUploadedPhotoPath(photoFile)
     }
@@ -358,14 +370,52 @@ export function ParticipantNewTreePage() {
     }
 
     setUploadedPhotoPath(null)
-    setPhotoFile(file)
-    setPhotoPreviewUrl(URL.createObjectURL(file))
+    setPhotoFile(null)
+    setPhotoMeta(null)
+    setPhotoPreviewUrl(null)
+    setIsCompressingPhoto(true)
     clearFieldError('photo')
     setSubmitError(null)
+
+    try {
+      const compressed = await compressTreePhoto(file)
+      if (compressionRequestIdRef.current !== requestId) return
+
+      setPhotoFile(compressed.file)
+      setPhotoMeta({
+        originalSizeBytes: compressed.originalSizeBytes,
+        compressedSizeBytes: compressed.compressedSizeBytes,
+        originalWidth: compressed.originalWidth,
+        originalHeight: compressed.originalHeight,
+        width: compressed.width,
+        height: compressed.height,
+        mimeType: compressed.mimeType,
+        wasResized: compressed.wasResized,
+      })
+      setPhotoPreviewUrl(URL.createObjectURL(compressed.file))
+    } catch (error) {
+      if (compressionRequestIdRef.current !== requestId) return
+
+      setPhotoFile(null)
+      setPhotoMeta(null)
+      setPhotoPreviewUrl(null)
+      setErrors((prev) => ({
+        ...prev,
+        photo:
+          error instanceof Error
+            ? error.message
+            : 'Foto gagal diproses. Ambil atau pilih foto lain.',
+      }))
+    } finally {
+      if (compressionRequestIdRef.current === requestId) {
+        setIsCompressingPhoto(false)
+      }
+    }
   }
 
   function handleClearPhoto() {
     if (isSubmitting) return
+    compressionRequestIdRef.current += 1
     if (photoFile) {
       clearUploadedPhotoPath(photoFile)
     }
@@ -374,13 +424,16 @@ export function ParticipantNewTreePage() {
     }
     setUploadedPhotoPath(null)
     setPhotoFile(null)
+    setPhotoMeta(null)
     setPhotoPreviewUrl(null)
+    setIsCompressingPhoto(false)
+    clearFieldError('photo')
     setSubmitError(null)
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (submittingRef.current) return
+    if (submittingRef.current || isCompressingPhoto) return
 
     const result = treeSubmissionSchema.safeParse({
       fullName,
@@ -428,7 +481,7 @@ export function ParticipantNewTreePage() {
     if (!photoFile) {
       nextErrors.photo = 'Ambil atau pilih foto pohon terlebih dahulu.'
     } else if (!ALLOWED_PHOTO_MIME_TYPES.includes(photoFile.type)) {
-      nextErrors.photo = 'Format foto tidak didukung. Gunakan file JPEG, PNG, atau WebP.'
+      nextErrors.photo = 'Format foto hasil kompresi tidak didukung. Pilih foto JPEG, PNG, atau WebP lain.'
     } else if (photoFile.size <= 0 || photoFile.size > MAX_PHOTO_SIZE_BYTES) {
       nextErrors.photo = 'Ukuran foto harus lebih dari 0 B dan maksimal 10 MB.'
     }
@@ -629,14 +682,28 @@ export function ParticipantNewTreePage() {
       ? `${latitudeDisplay}, ${longitudeDisplay}`
       : 'Belum diambil dari GPS'
 
-  const submitButtonLabel =
-    submitPhase === 'uploading'
+  const submitButtonLabel = isCompressingPhoto
+    ? 'Mengompresi foto...'
+    : submitPhase === 'uploading'
       ? 'Mengunggah foto...'
       : submitPhase === 'submitting'
         ? 'Menyimpan data...'
         : uploadedPhotoPath
           ? 'Kirim ulang dokumentasi'
           : 'Kirim dokumentasi'
+
+  const photoSavingsPercent =
+    photoMeta && photoMeta.compressedSizeBytes < photoMeta.originalSizeBytes
+      ? Math.round(
+          ((photoMeta.originalSizeBytes - photoMeta.compressedSizeBytes) /
+            photoMeta.originalSizeBytes) *
+            100,
+        )
+      : null
+
+  const photoSizeSummary = photoMeta
+    ? `${formatFileSize(photoMeta.originalSizeBytes)} → ${formatFileSize(photoMeta.compressedSizeBytes)}${photoSavingsPercent !== null && photoSavingsPercent > 0 ? ` (hemat ${photoSavingsPercent}%)` : ' (dioptimalkan)'}`
+    : null
 
   return (
     <div className="kv-field mx-auto max-w-2xl space-y-5">
@@ -955,9 +1022,27 @@ export function ParticipantNewTreePage() {
         <FieldStepCard
           stepNumber="04"
           title="Foto pohon"
-          description="JPEG, PNG, atau WebP, maksimal 10 MB. Diunggah aman ke Storage privat."
+          description="JPEG, PNG, atau WebP, maks. 10 MB. Otomatis dikompresi (maks. 1600 px) sebelum diunggah."
         >
-          {photoPreviewUrl && photoFile ? (
+          {isCompressingPhoto ? (
+            <div
+              role="status"
+              aria-live="polite"
+              className="flex flex-col items-center justify-center gap-2.5 rounded-2xl border-2 border-dashed border-[var(--kv-botanical-stroke)] bg-[var(--kv-canvas)] px-4 py-8 text-center"
+            >
+              <Loader2
+                className="h-6 w-6 animate-spin text-[var(--kv-forest)]"
+                aria-hidden="true"
+                strokeWidth={2.5}
+              />
+              <p className="text-sm font-extrabold text-[var(--kv-ink)]">
+                Mengompresi foto...
+              </p>
+              <p className="text-xs font-semibold text-[var(--kv-ink-muted)]">
+                Menyesuaikan ukuran agar lebih cepat diunggah di lapangan.
+              </p>
+            </div>
+          ) : photoPreviewUrl && photoFile ? (
             <div className="space-y-3">
               <div className="overflow-hidden rounded-2xl border-2 border-[var(--kv-forest)] bg-[var(--kv-canvas)]">
                 <img
@@ -969,12 +1054,23 @@ export function ParticipantNewTreePage() {
                 />
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex min-w-0 flex-wrap items-center gap-2">
-                  <span className="kv-mono min-w-0 truncate text-xs font-medium text-[var(--kv-ink-muted)]">
-                    {photoFile.name} ({formatFileSize(photoFile.size)})
-                  </span>
-                  {uploadedPhotoPath ? (
-                    <span className="kv-badge kv-badge-forest">Terunggah</span>
+                <div className="flex min-w-0 flex-col gap-1">
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
+                    <span className="kv-mono min-w-0 truncate text-xs font-medium text-[var(--kv-ink)]">
+                      {photoFile.name}
+                    </span>
+                    {uploadedPhotoPath ? (
+                      <span className="kv-badge kv-badge-forest">Terunggah</span>
+                    ) : null}
+                  </div>
+                  {photoMeta && photoSizeSummary ? (
+                    <p className="kv-mono flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.6875rem] font-medium text-[var(--kv-ink-muted)] tabular-nums">
+                      <span className="whitespace-nowrap">{photoSizeSummary}</span>
+                      <span className="whitespace-nowrap">
+                        {photoMeta.width}&times;{photoMeta.height} px &middot;{' '}
+                        {photoMeta.mimeType === 'image/webp' ? 'WebP' : 'JPEG'}
+                      </span>
+                    </p>
                   ) : null}
                 </div>
                 <button
@@ -1150,7 +1246,11 @@ export function ParticipantNewTreePage() {
             <div className="min-w-0">
               <dt className="text-xs font-extrabold text-[var(--kv-ink-muted)]">Foto</dt>
               <dd className="kv-mono mt-0.5 break-words text-xs font-medium text-[var(--kv-ink)]">
-                {photoFile ? photoFile.name : 'Belum dipilih'}
+                {isCompressingPhoto
+                  ? 'Sedang mengompresi...'
+                  : photoFile
+                    ? `${photoFile.name}${photoSizeSummary ? ` (${photoSizeSummary})` : ''}`
+                    : 'Belum dipilih'}
               </dd>
             </div>
             <div className="min-w-0 sm:col-span-2">
@@ -1175,10 +1275,10 @@ export function ParticipantNewTreePage() {
         <div className="space-y-3 pt-1">
           <button
             type="submit"
-            disabled={isSubmitting}
+            disabled={isSubmitting || isCompressingPhoto}
             className="kv-btn-primary min-h-[54px] w-full text-base"
           >
-            {isSubmitting ? (
+            {isSubmitting || isCompressingPhoto ? (
               <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" strokeWidth={2.5} />
             ) : null}
             <span>{submitButtonLabel}</span>
