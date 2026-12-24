@@ -1,9 +1,5 @@
-import { LoadingState } from './LoadingState'
+import { GlobalPageLoader } from './GlobalPageLoader'
 
 export function RouteFallback() {
-  return (
-    <div className="py-6">
-      <LoadingState label="Memuat halaman..." />
-    </div>
-  )
+  return <GlobalPageLoader />
 }

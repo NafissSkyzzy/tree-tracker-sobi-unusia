@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '@/app/providers/authContext'
-import { ErrorState, LoadingState } from '@/components/ui'
+import { ErrorState, GlobalPageLoader } from '@/components/ui'
 
 export interface RequireAdminProps {
   children: ReactNode
@@ -13,11 +13,7 @@ export function RequireAdmin({ children }: RequireAdminProps) {
   const location = useLocation()
 
   if (auth.status === 'loading') {
-    return (
-      <main className="mx-auto flex min-h-dvh max-w-md items-center px-4 py-12">
-        <LoadingState label="Memeriksa sesi admin..." className="w-full" />
-      </main>
-    )
+    return <GlobalPageLoader />
   }
 
   if (auth.status === 'unconfigured') {

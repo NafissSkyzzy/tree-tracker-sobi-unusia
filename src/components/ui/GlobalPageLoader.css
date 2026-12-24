@@ -1,0 +1,87 @@
+.gpl-surface {
+  background: radial-gradient(ellipse 92% 72% at 50% 42%, #fbfcf9 0%, #f3f7ef 58%, #e9f1e4 100%);
+  color: #1f3b26;
+  font-family: "Nunito", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.gpl-ring-arc {
+  stroke-dasharray: 205 321;
+  stroke-dashoffset: 0;
+  transform-origin: center;
+  transform: rotate(-90deg);
+}
+
+.gpl-leaf-stage {
+  will-change: transform;
+}
+
+.gpl-leaf-shadow {
+  transform-origin: center;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gpl-ring-spinner {
+    animation: gpl-rotate 2s linear infinite;
+  }
+
+  .gpl-ring-arc {
+    transform: none;
+    animation: gpl-dash 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+
+  .gpl-leaf-stage {
+    animation: gpl-leaf-float 3.2s ease-in-out infinite;
+  }
+
+  .gpl-leaf-shadow {
+    animation: gpl-shadow-breathe 3.2s ease-in-out infinite;
+  }
+}
+
+@keyframes gpl-rotate {
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes gpl-dash {
+  0% {
+    stroke-dasharray: 18 321;
+    stroke-dashoffset: 0;
+  }
+
+  50% {
+    stroke-dasharray: 210 321;
+    stroke-dashoffset: -58;
+  }
+
+  100% {
+    stroke-dasharray: 18 321;
+    stroke-dashoffset: -320;
+  }
+}
+
+@keyframes gpl-leaf-float {
+  0%,
+  100% {
+    transform: translateY(2px) rotate(-1.2deg);
+  }
+
+  50% {
+    transform: translateY(-3.5px) rotate(1.4deg);
+  }
+}
+
+@keyframes gpl-shadow-breathe {
+  0%,
+  100% {
+    opacity: 0.9;
+    transform: scaleX(1.04) scaleY(1);
+  }
+
+  50% {
+    opacity: 0.62;
+    transform: scaleX(0.84) scaleY(0.92);
+  }
+}

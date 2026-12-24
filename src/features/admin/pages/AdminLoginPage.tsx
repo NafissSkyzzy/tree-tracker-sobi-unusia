@@ -3,7 +3,7 @@ import { Eye, EyeOff } from 'lucide-react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { z } from 'zod'
 import { useAuth } from '@/app/providers/authContext'
-import { BrandMark, Button, Card, FormField, Input, LoadingState } from '@/components/ui'
+import { BrandMark, Button, Card, FormField, GlobalPageLoader, Input } from '@/components/ui'
 
 const loginSchema = z.object({
   email: z
@@ -51,6 +51,10 @@ export function AdminLoginPage() {
 
   if (auth.status === 'authenticated' && auth.profile) {
     return <Navigate to={redirectTo} replace />
+  }
+
+  if (auth.status === 'loading' && !isSubmitting) {
+    return <GlobalPageLoader />
   }
 
   const displayedError = formError ?? (auth.status === 'error' ? auth.errorMessage : null)
@@ -117,11 +121,8 @@ export function AdminLoginPage() {
         tabIndex={-1}
         className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-10 focus:outline-none sm:px-6"
       >
-        {auth.status === 'loading' && !isSubmitting ? (
-          <LoadingState label="Memeriksa sesi admin..." />
-        ) : (
-          <Card className="space-y-6">
-            <div className="space-y-1.5">
+        <Card className="space-y-6">
+          <div className="space-y-1.5">
               <h1 className="text-xl font-semibold tracking-[-0.02em] text-ink sm:text-2xl">
                 Masuk Panel Admin
               </h1>
@@ -228,7 +229,6 @@ export function AdminLoginPage() {
               Akun admin dibuat secara terpisah dan tidak dapat didaftarkan dari halaman ini.
             </p>
           </Card>
-        )}
       </main>
     </div>
   )
