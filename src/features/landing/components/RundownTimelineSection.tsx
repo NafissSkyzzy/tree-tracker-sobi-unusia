@@ -56,8 +56,7 @@ export function RundownTimelineSection() {
           </div>
 
           <p className="text-xs font-semibold leading-5 text-[#435e47] sm:text-[0.8125rem]">
-            Jam ditampilkan per sesi. Rincian jam tiap kegiatan akan dilengkapi setelah konfirmasi
-            panitia.
+            Berikut rangkaian kegiatan Aksi Sobat Bumi UNUSIA 2026. Kenali dan ikuti setiap sesi sesuai jadwal yang telah ditentukan.
           </p>
         </div>
 
