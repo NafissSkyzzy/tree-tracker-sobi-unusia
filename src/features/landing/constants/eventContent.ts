@@ -49,8 +49,7 @@ export const EVENT_INFO = {
   venueCorridor: 'Kawasan Jalan Raya Bojonggede - Kemang (Jalan Bomang)',
   venueDescription:
     'Ruang hijau di kawasan Tajurhalang, Kabupaten Bogor, yang menjadi titik kumpul dan lokasi pelaksanaan penanaman pohon bersama mahasiswa serta komunitas.',
-  // Isi dengan URL resmi Google Maps setelah titik kumpul final dikonfirmasi.
-  googleMapsUrl: null as string | null,
+  googleMapsUrl: 'https://maps.app.goo.gl/Vx5k2r4emaMvXQXu5',
   treeTarget: 600,
   instagramHandle: '@sobatbumi_unusia',
   pertaminaInstagram: 'pertamina.foundation',

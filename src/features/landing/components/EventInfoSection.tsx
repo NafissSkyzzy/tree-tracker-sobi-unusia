@@ -22,25 +22,18 @@ export function EventInfoSection() {
               {EVENT_INFO.venueDescription}
             </p>
 
-            {EVENT_INFO.googleMapsUrl ? (
-              <div className="pt-1">
-                <a
-                  href={EVENT_INFO.googleMapsUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="tt-cta-forest"
-                >
-                  <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" strokeWidth={2.25} />
-                  <span>Buka di Google Maps</span>
-                  <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" strokeWidth={2.25} />
-                </a>
-              </div>
-            ) : (
-              <p className="inline-flex items-center gap-2 rounded-xl border border-[#c8ddaa] bg-[#f4f7ee] px-3.5 py-2.5 text-xs font-bold leading-5 text-[#435e47] sm:text-sm">
-                <MapPin className="h-4 w-4 shrink-0 text-[#164f20]" aria-hidden="true" strokeWidth={2.25} />
-                <span>Tautan Google Maps resmi akan diperbarui setelah titik kumpul final diumumkan.</span>
-              </p>
-            )}
+            <div className="pt-1">
+              <a
+                href={EVENT_INFO.googleMapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="tt-cta-forest max-w-full whitespace-normal text-center"
+              >
+                <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" strokeWidth={2.25} />
+                <span>BUKA LOKASI DI GOOGLE MAPS</span>
+                <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" strokeWidth={2.25} />
+              </a>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1 lg:gap-5">
