@@ -1,4 +1,4 @@
-// Pure runtime-agnostic validation, magic-byte inspection, hashing, Turnstile,
+// Pure runtime-agnostic validation, magic-byte inspection, hashing, HMAC rate-limit,
 // CORS, and error-classification helpers for the submit-tree Edge Function.
 // Uses standard Web APIs only so it runs identically in Deno and Node unit tests.
 
@@ -26,7 +26,6 @@ export const PLANTED_AT_MIN_TIMESTAMP_MS = Date.parse('2026-01-01T00:00:00+07:00
 export const MAX_GPS_FUTURE_SKEW_MS = 10 * 60 * 1000
 export const MAX_NOTES_LENGTH = 1000
 export const MAX_PAYLOAD_JSON_BYTES = 16 * 1024
-export const MAX_TURNSTILE_TOKEN_LENGTH = 4096
 
 // Client compression targets 200-500 KB; 3 MB provides safe headroom for detailed
 // canopy photos while cutting anonymous upload blast radius well below 10 MB.
@@ -38,10 +37,6 @@ export const RATE_LIMIT_WINDOW_SECONDS = 600
 export const RATE_LIMIT_IP_MAX = 15
 export const RATE_LIMIT_NIM_MAX = 5
 export const MIN_HMAC_SECRET_LENGTH = 32
-
-export const EXPECTED_TURNSTILE_ACTION = 'submit_tree'
-const TURNSTILE_SITEVERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify'
-const TURNSTILE_TIMEOUT_MS = 5000
 
 const NIM_PATTERN = /^[A-Za-z0-9.-]+$/
 const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/
@@ -546,137 +541,6 @@ export function resolveCorsOrigin(
   const normalized = originHeader.trim().toLowerCase()
   const matched = allowedOrigins.find((entry) => entry === normalized)
   return matched ? originHeader.trim() : null
-}
-
-export interface TurnstileVerifyResult {
-  ok: boolean
-  status: number
-  code: string
-  message: string
-}
-
-interface TurnstileSiteverifyResponse {
-  success?: unknown
-  hostname?: unknown
-  action?: unknown
-}
-
-export async function verifyTurnstileToken(params: {
-  secret: string
-  token: string
-  remoteIp: string
-  allowedHostnames: readonly string[]
-  expectedAction?: string
-  fetchFn?: typeof fetch
-}): Promise<TurnstileVerifyResult> {
-  const {
-    secret,
-    token,
-    remoteIp,
-    allowedHostnames,
-    expectedAction = EXPECTED_TURNSTILE_ACTION,
-    fetchFn = fetch,
-  } = params
-
-  if (allowedHostnames.length === 0) {
-    return {
-      ok: false,
-      status: 500,
-      code: 'turnstile_misconfigured',
-      message: 'Konfigurasi verifikasi keamanan belum lengkap.',
-    }
-  }
-
-  const trimmedToken = token.trim()
-  if (trimmedToken.length === 0 || trimmedToken.length > MAX_TURNSTILE_TOKEN_LENGTH) {
-    return {
-      ok: false,
-      status: 400,
-      code: 'turnstile_missing',
-      message: 'Verifikasi keamanan wajib diselesaikan sebelum mengirim dokumentasi.',
-    }
-  }
-
-  const formBody = new URLSearchParams()
-  formBody.set('secret', secret)
-  formBody.set('response', trimmedToken)
-  if (remoteIp !== 'unknown') {
-    formBody.set('remoteip', remoteIp)
-  }
-
-  let response: Response
-  try {
-    response = await fetchFn(TURNSTILE_SITEVERIFY_URL, {
-      method: 'POST',
-      headers: { 'content-type': 'application/x-www-form-urlencoded' },
-      body: formBody.toString(),
-      signal: AbortSignal.timeout(TURNSTILE_TIMEOUT_MS),
-    })
-  } catch {
-    return {
-      ok: false,
-      status: 503,
-      code: 'turnstile_unavailable',
-      message: 'Layanan verifikasi keamanan sedang tidak dapat dihubungi. Coba lagi sebentar.',
-    }
-  }
-
-  if (!response.ok) {
-    return {
-      ok: false,
-      status: 503,
-      code: 'turnstile_unavailable',
-      message: 'Layanan verifikasi keamanan sedang mengalami gangguan. Coba lagi sebentar.',
-    }
-  }
-
-  let data: TurnstileSiteverifyResponse
-  try {
-    data = (await response.json()) as TurnstileSiteverifyResponse
-  } catch {
-    return {
-      ok: false,
-      status: 503,
-      code: 'turnstile_invalid_response',
-      message: 'Respons verifikasi keamanan tidak valid. Coba muat ulang verifikasi.',
-    }
-  }
-
-  if (data.success !== true) {
-    return {
-      ok: false,
-      status: 403,
-      code: 'turnstile_failed',
-      message: 'Verifikasi keamanan tidak valid atau kedaluwarsa. Selesaikan ulang verifikasi.',
-    }
-  }
-
-  const hostname = typeof data.hostname === 'string' ? data.hostname.trim().toLowerCase() : ''
-  if (!hostname || !allowedHostnames.includes(hostname)) {
-    return {
-      ok: false,
-      status: 403,
-      code: 'turnstile_hostname_mismatch',
-      message: 'Asal verifikasi keamanan tidak diizinkan.',
-    }
-  }
-
-  const action = typeof data.action === 'string' ? data.action.trim() : ''
-  if (action !== expectedAction) {
-    return {
-      ok: false,
-      status: 403,
-      code: 'turnstile_action_mismatch',
-      message: 'Jenis verifikasi keamanan tidak sesuai.',
-    }
-  }
-
-  return {
-    ok: true,
-    status: 200,
-    code: 'ok',
-    message: 'ok',
-  }
 }
 
 export type RpcErrorDisposition = 'deterministic' | 'ambiguous'

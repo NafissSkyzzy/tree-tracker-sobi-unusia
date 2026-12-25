@@ -15,7 +15,6 @@ import {
   sanitizeErrorMessage,
   validateSubmissionPayload,
   validateUploadedPhoto,
-  verifyTurnstileToken,
 } from './validation.ts'
 
 const TREE_PHOTOS_BUCKET = 'tree-photos'
@@ -24,8 +23,6 @@ const PHOTO_PATH_PREFIX = 'submissions/'
 interface RuntimeConfig {
   supabaseUrl: string
   serviceRoleKey: string
-  turnstileSecret: string
-  turnstileAllowedHostnames: string[]
   allowedOrigins: string[]
   rateLimitHmacSecret: string
 }
@@ -60,18 +57,12 @@ const denoRuntime = (globalThis as unknown as { Deno: DenoRuntime }).Deno
 function loadRuntimeConfig(): RuntimeConfig | null {
   const supabaseUrl = denoRuntime.env.get('SUPABASE_URL')?.trim() ?? ''
   const serviceRoleKey = denoRuntime.env.get('SUPABASE_SERVICE_ROLE_KEY')?.trim() ?? ''
-  const turnstileSecret = denoRuntime.env.get('TURNSTILE_SECRET_KEY')?.trim() ?? ''
-  const turnstileAllowedHostnames = parseCsvAllowlist(
-    denoRuntime.env.get('TURNSTILE_ALLOWED_HOSTNAMES'),
-  )
   const allowedOrigins = parseCsvAllowlist(denoRuntime.env.get('ALLOWED_ORIGINS'))
   const rateLimitHmacSecret = denoRuntime.env.get('RATE_LIMIT_HMAC_SECRET')?.trim() ?? ''
 
   if (
     !supabaseUrl ||
     !serviceRoleKey ||
-    !turnstileSecret ||
-    turnstileAllowedHostnames.length === 0 ||
     allowedOrigins.length === 0 ||
     rateLimitHmacSecret.length < MIN_HMAC_SECRET_LENGTH
   ) {
@@ -81,8 +72,6 @@ function loadRuntimeConfig(): RuntimeConfig | null {
   return {
     supabaseUrl,
     serviceRoleKey,
-    turnstileSecret,
-    turnstileAllowedHostnames,
     allowedOrigins,
     rateLimitHmacSecret,
   }
@@ -359,18 +348,6 @@ denoRuntime.serve(async (req: Request): Promise<Response> => {
     )
   }
 
-  const turnstileTokenRaw = formData.get('turnstileToken')
-  if (typeof turnstileTokenRaw !== 'string') {
-    return jsonResponse(
-      400,
-      {
-        code: 'turnstile_missing',
-        error: 'Verifikasi keamanan wajib diselesaikan sebelum mengirim dokumentasi.',
-      },
-      corsOrigin,
-    )
-  }
-
   const payloadField = formData.get('payload')
   if (typeof payloadField !== 'string' || payloadField.length === 0) {
     return jsonResponse(
@@ -418,19 +395,6 @@ denoRuntime.serve(async (req: Request): Promise<Response> => {
   }
 
   const clientIp = extractClientIp(req.headers)
-  const turnstileResult = await verifyTurnstileToken({
-    secret: config.turnstileSecret,
-    token: turnstileTokenRaw,
-    remoteIp: clientIp,
-    allowedHostnames: config.turnstileAllowedHostnames,
-  })
-  if (!turnstileResult.ok) {
-    return jsonResponse(
-      turnstileResult.status,
-      { code: turnstileResult.code, error: turnstileResult.message },
-      corsOrigin,
-    )
-  }
 
   const supabase = createClient(config.supabaseUrl, config.serviceRoleKey, {
     auth: {

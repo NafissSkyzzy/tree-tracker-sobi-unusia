@@ -1,7 +1,7 @@
 # Minimal Supabase Edge Function configuration for Wave 3C local draft.
 # verify_jwt is disabled because participants submit anonymously (and newer
 # Supabase publishable keys are not JWTs). Real authorization is enforced inside
-# submit-tree via Cloudflare Turnstile, HMAC rate limits, magic-byte validation,
+# submit-tree via HMAC rate limits, strict CORS, payload and magic-byte validation,
 # and service_role RPC execution.
 [functions.submit-tree]
 verify_jwt = false
