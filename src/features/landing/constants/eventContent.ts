@@ -7,11 +7,21 @@ export interface SpeciesInfo {
   swatchColor: string
 }
 
-export interface RundownItem {
-  order: string
+export type RundownSessionIcon = 'preparation' | 'ceremony' | 'action'
+
+export interface RundownActivity {
+  id: string
   timeLabel: string | null
   title: string
-  description: string
+}
+
+export interface RundownSession {
+  id: string
+  order: string
+  title: string
+  timeRange: string
+  icon: RundownSessionIcon
+  activities: readonly RundownActivity[]
 }
 
 export interface GoalItem {
@@ -33,6 +43,7 @@ export const EVENT_INFO = {
   year: '2026',
   dateLabel: 'Senin, 28 Desember 2026',
   dateShort: '28 Desember 2026',
+  timeRangeLabel: '06.00–11.20 WIB',
   venueName: 'Hutan Kota Bomang',
   venueArea: 'Tajurhalang, Bogor',
   venueCorridor: 'Kawasan Jalan Raya Bojonggede - Kemang (Jalan Bomang)',
@@ -72,29 +83,53 @@ export const CONFIRMED_SPECIES: readonly SpeciesInfo[] = [
   },
 ] as const
 
-// Rangkaian kegiatan resmi dari materi acara FigCraft SOBAT BUMI (tanpa jam pelaksanaan).
-// Perbarui properti timeLabel setelah jadwal rundown final resmi diterbitkan.
-export const RUNDOWN_ITEMS: readonly RundownItem[] = [
+// Rundown resmi Aksi Sobat Bumi UNUSIA 2026 dalam 3 kelompok sesi (tanpa durasi atau PIC).
+// Isi timeLabel per kegiatan hanya setelah jam individual resmi dikonfirmasi.
+// Catatan: pada dokumen sumber, "Penyerahan simbolis bibit" tertulis 09.10–09.10 sehingga
+// sengaja belum menampilkan jam individual sampai dikonfirmasi ulang.
+export const RUNDOWN_SESSIONS: readonly RundownSession[] = [
   {
+    id: 'persiapan-pembukaan',
     order: '01',
-    timeLabel: null,
-    title: 'Penanaman pohon',
-    description:
-      'Aksi utama penanaman bibit bersama mahasiswa dan komunitas menuju target 600 pohon di Hutan Kota Bomang.',
+    title: 'Persiapan & Pembukaan',
+    timeRange: '06.00–08.20 WIB',
+    icon: 'preparation',
+    activities: [
+      { id: 'registrasi', timeLabel: null, title: 'Registrasi dan pembagian perlengkapan' },
+      { id: 'pembukaan-mc', timeLabel: null, title: 'Pembukaan MC' },
+      { id: 'doa', timeLabel: null, title: 'Doa' },
+      { id: 'indonesia-raya', timeLabel: null, title: 'Indonesia Raya' },
+      { id: 'mars', timeLabel: null, title: 'Mars UNUSIA dan Mars Bogor' },
+    ],
   },
   {
+    id: 'seremoni-sambutan',
     order: '02',
-    timeLabel: null,
-    title: 'Bersih-bersih lingkungan',
-    description:
-      'Membersihkan area sekitar lokasi tanam agar kawasan tetap rapi, aman, dan nyaman bagi masyarakat.',
+    title: 'Seremoni & Sambutan',
+    timeRange: '08.20–09.20 WIB',
+    icon: 'ceremony',
+    activities: [
+      { id: 'sambutan-sobi', timeLabel: null, title: 'Sambutan Ketua SoBI UNUSIA' },
+      { id: 'sambutan-rektor', timeLabel: null, title: 'Sambutan Rektor UNUSIA' },
+      { id: 'sambutan-pemda', timeLabel: null, title: 'Sambutan Pemerintah Daerah' },
+      { id: 'sambutan-ansor', timeLabel: null, title: 'Sambutan PC ANSOR Kabupaten Bogor' },
+      { id: 'sambutan-pf', timeLabel: null, title: 'Sambutan Pertamina Foundation' },
+      { id: 'penyerahan-bibit', timeLabel: null, title: 'Penyerahan simbolis bibit' },
+      { id: 'foto-bersama', timeLabel: null, title: 'Foto bersama dan persiapan aksi' },
+    ],
   },
   {
+    id: 'aksi-lingkungan',
     order: '03',
-    timeLabel: null,
-    title: 'Edukasi pemilahan sampah rumah tangga',
-    description:
-      'Berbagi pemahaman praktis tentang cara memilah sampah dari rumah sebagai kebiasaan peduli lingkungan sehari-hari.',
+    title: 'Aksi Lingkungan',
+    timeRange: '09.20–11.20 WIB',
+    icon: 'action',
+    activities: [
+      { id: 'penanaman-pohon', timeLabel: null, title: 'Penanaman pohon' },
+      { id: 'bersih-bersih', timeLabel: null, title: 'Bersih-bersih lingkungan' },
+      { id: 'sosialisasi-sampah', timeLabel: null, title: 'Sosialisasi pemilahan sampah' },
+      { id: 'penutupan', timeLabel: null, title: 'Penutupan' },
+    ],
   },
 ] as const
 
