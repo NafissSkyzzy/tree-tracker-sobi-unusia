@@ -12,10 +12,12 @@ export function ParticipantShell() {
   const { pathname } = useLocation()
   const normalizedPath = pathname.replace(/\/+$/, '')
   const isFocusedFormRoute = normalizedPath === '/participant/new'
+  const isRecordsRoute = normalizedPath === '/participant/records'
   const hideTopHeader =
     isFocusedFormRoute ||
     normalizedPath === '/participant/map' ||
-    normalizedPath === '/participant/records'
+    isRecordsRoute
+  const hideBottomNav = isFocusedFormRoute || isRecordsRoute
 
   return (
     <div className="flex min-h-dvh flex-col bg-canvas text-ink">
@@ -72,7 +74,7 @@ export function ParticipantShell() {
         tabIndex={-1}
         className={cn(
           'mx-auto w-full max-w-4xl flex-1 px-4 focus:outline-none sm:px-6 lg:max-w-5xl lg:px-8',
-          isFocusedFormRoute
+          hideBottomNav
             ? 'pt-4 pb-[calc(2rem+env(safe-area-inset-bottom))] sm:pt-6 lg:py-8'
             : hideTopHeader
               ? 'pt-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:pt-6 lg:py-8'
@@ -82,7 +84,7 @@ export function ParticipantShell() {
         <Outlet />
       </main>
 
-      {!isFocusedFormRoute ? (
+      {!hideBottomNav ? (
         <nav
           aria-label="Navigasi bawah peserta"
           className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
