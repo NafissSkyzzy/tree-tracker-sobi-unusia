@@ -17,6 +17,7 @@ import {
   ParticipantMapPage,
   ParticipantNewTreePage,
   ParticipantRecordsPage,
+  ParticipantRegisterPage,
 } from './lazyPages'
 import { LazyRoute } from './LazyRoute'
 import { RootLayout } from './RootLayout'
@@ -54,6 +55,14 @@ export const router = createBrowserRouter([
   {
     path: '/map',
     element: <Navigate to="/participant/map" replace />,
+  },
+  {
+    path: '/register',
+    element: (
+      <LazyRoute>
+        <ParticipantRegisterPage />
+      </LazyRoute>
+    ),
   },
   {
     path: '/participant',

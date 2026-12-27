@@ -5,3 +5,6 @@
 # and service_role RPC execution.
 [functions.submit-tree]
 verify_jwt = false
+
+[functions.register-participant]
+verify_jwt = false

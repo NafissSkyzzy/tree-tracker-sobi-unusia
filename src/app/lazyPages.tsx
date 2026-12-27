@@ -33,6 +33,11 @@ export const ParticipantMapPage = lazy(() =>
     default: m.ParticipantMapPage,
   })),
 )
+export const ParticipantRegisterPage = lazy(() =>
+  import('@/features/registration/pages/ParticipantRegisterPage').then((m) => ({
+    default: m.ParticipantRegisterPage,
+  })),
+)
 
 export const AdminLoginPage = lazy(() =>
   import('@/features/admin/pages/AdminLoginPage').then((m) => ({
