@@ -57,10 +57,9 @@ export interface SubmitTreeInput {
   coordinates: Coordinates
   gpsCapturedAt: string
   plantedAt: string
-  photoStoragePath: string
+  photoFile: File
   notes?: string | null | undefined
   clientRequestId?: string | null | undefined
-  photoSha256?: string | null | undefined
 }
 
 export interface SubmitTreeResult {

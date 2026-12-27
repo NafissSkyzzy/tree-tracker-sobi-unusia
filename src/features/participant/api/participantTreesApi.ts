@@ -1,13 +1,15 @@
+import { env } from '@/config/env'
 import { requireSupabaseClient, type TypedSupabaseClient } from '@/lib/supabase'
 import type {
   SubmitTreeInput,
   SubmitTreeResult,
   TrackingCodeLookupResult,
+  TreeStatus,
 } from '@/types'
 import {
   ALLOWED_PHOTO_MIME_TYPES,
   MAX_GPS_ACCURACY_METERS,
-  MAX_PHOTO_SIZE_BYTES,
+  MAX_UPLOAD_PHOTO_SIZE_BYTES,
   PLANTED_AT_MAX_DATE,
   PLANTED_AT_MIN_DATE,
   PLANTED_AT_MIN_TIMESTAMP_ISO,
@@ -21,19 +23,23 @@ export type ParticipantApiErrorKind = 'validation' | 'upload' | 'rpc'
 export class ParticipantApiError extends Error {
   readonly kind: ParticipantApiErrorKind
   readonly code?: string
+  readonly status?: number
 
-  constructor(kind: ParticipantApiErrorKind, message: string, code?: string) {
+  constructor(kind: ParticipantApiErrorKind, message: string, code?: string, status?: number) {
     super(message)
     this.name = 'ParticipantApiError'
     this.kind = kind
     if (code !== undefined) {
       this.code = code
     }
+    if (status !== undefined) {
+      this.status = status
+    }
   }
 }
 
-const TREE_PHOTOS_BUCKET = 'tree-photos'
-const PHOTO_PATH_PREFIX = 'submissions/'
+const SUBMIT_TREE_FUNCTION_PATH = '/functions/v1/submit-tree'
+const SUBMIT_REQUEST_TIMEOUT_MS = 45_000
 const MAX_NOTES_LENGTH = 1000
 const MAX_GPS_FUTURE_SKEW_MS = 10 * 60 * 1000
 export const MAX_GPS_AGE_MS = 15 * 60 * 1000
@@ -51,32 +57,15 @@ function formatFriendlyErrorMessage(raw: string, fallbackPrefix: string): string
   return `${fallbackPrefix}: ${sanitizeErrorMessage(raw)}`
 }
 
-const MIME_TO_EXTENSION: Readonly<Record<string, string>> = {
-  'image/jpeg': 'jpg',
-  'image/png': 'png',
-  'image/webp': 'webp',
-}
-
+const VALID_TREE_STATUSES: ReadonlySet<TreeStatus> = new Set(['pending', 'verified', 'rejected'])
 const NIM_PATTERN = /^[A-Za-z0-9.-]+$/
 const UUID_PATTERN =
   /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/
-const SHA256_HEX_PATTERN = /^[0-9a-fA-F]{64}$/
-const PHOTO_PATH_PATTERN =
-  /^submissions\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\.(jpg|jpeg|png|webp)$/
 const TRACKING_CODE_PATTERN = /^[A-Z0-9-]+$/
 const PLANTED_AT_MIN_TIMESTAMP_MS = Date.parse(PLANTED_AT_MIN_TIMESTAMP_ISO)
 
-// Tracks already-uploaded paths, in-flight uploads, and photo SHA-256 digests so
-// double-taps and RPC retries reuse the exact same object instead of uploading duplicates.
-const uploadedPhotoPathsByFile = new WeakMap<File, string>()
-const uploadedPhotoPathsByRequestId = new Map<string, string>()
-const inFlightUploadsByKey = new Map<string, Promise<string>>()
-const inFlightUploadsByFile = new WeakMap<File, Promise<string>>()
+// Caches photo SHA-256 digests so participant form signatures stay stable across retries.
 const photoSha256ByFile = new WeakMap<File, Promise<string>>()
-
-export interface UploadTreePhotoOptions {
-  clientRequestId?: string | null | undefined
-}
 
 export function isRequestFingerprintMismatchError(error: unknown): boolean {
   return (
@@ -226,9 +215,24 @@ function validateAndNormalizeSubmitInput(input: SubmitTreeInput) {
     )
   }
 
-  const photoStoragePath = input.photoStoragePath.trim()
-  if (!PHOTO_PATH_PATTERN.test(photoStoragePath)) {
-    throw new ParticipantApiError('validation', 'Path foto Storage tidak valid.')
+  const photoFile = input.photoFile
+  if (!(photoFile instanceof File)) {
+    throw new ParticipantApiError('validation', 'File foto pohon wajib dilampirkan.')
+  }
+  if (!ALLOWED_PHOTO_MIME_TYPES.includes(photoFile.type)) {
+    throw new ParticipantApiError(
+      'validation',
+      'Format foto tidak didukung. Gunakan file JPEG, PNG, atau WebP.',
+    )
+  }
+  if (photoFile.size <= 0) {
+    throw new ParticipantApiError('validation', 'File foto kosong.')
+  }
+  if (photoFile.size > MAX_UPLOAD_PHOTO_SIZE_BYTES) {
+    throw new ParticipantApiError(
+      'validation',
+      'Ukuran foto melebihi batas maksimal 3 MB.',
+    )
   }
 
   const rawNotes = input.notes?.trim() ?? ''
@@ -243,203 +247,145 @@ function validateAndNormalizeSubmitInput(input: SubmitTreeInput) {
       if (!UUID_PATTERN.test(trimmedReqId)) {
         throw new ParticipantApiError('validation', 'ID permintaan tidak valid.')
       }
-      clientRequestId = trimmedReqId
-    }
-  }
-
-  let photoSha256: string | null = null
-  if (input.photoSha256 !== undefined && input.photoSha256 !== null) {
-    const trimmedSha = input.photoSha256.trim().toLowerCase()
-    if (trimmedSha.length > 0) {
-      if (!SHA256_HEX_PATTERN.test(trimmedSha)) {
-        throw new ParticipantApiError('validation', 'Hash foto tidak valid.')
-      }
-      photoSha256 = trimmedSha
+      clientRequestId = trimmedReqId.toLowerCase()
     }
   }
 
   return {
-    fullName,
-    nim,
-    studyProgram,
-    speciesCommonName: input.speciesCommonName,
-    latitude,
-    longitude,
-    accuracyMeters,
-    gpsCapturedAt: new Date(gpsTimestampMs).toISOString(),
-    plantedAt,
-    photoStoragePath,
-    notes: rawNotes.length > 0 ? rawNotes : null,
-    clientRequestId,
-    photoSha256,
+    payload: {
+      fullName,
+      nim,
+      studyProgram,
+      speciesCommonName: input.speciesCommonName,
+      latitude,
+      longitude,
+      accuracyMeters,
+      gpsCapturedAt: new Date(gpsTimestampMs).toISOString(),
+      plantedAt,
+      notes: rawNotes.length > 0 ? rawNotes : null,
+      clientRequestId,
+    },
+    photoFile,
   }
 }
 
-export function clearUploadedPhotoPath(
-  file?: File | null,
-  clientRequestId?: string | null,
-): void {
-  if (file) {
-    uploadedPhotoPathsByFile.delete(file)
-  }
-  const normalizedReqId = clientRequestId?.trim()
-  if (normalizedReqId) {
-    uploadedPhotoPathsByRequestId.delete(normalizedReqId)
-  }
-}
-
-// Uploads one image to private bucket `tree-photos` and returns its storage path.
-// Deduplicates concurrent uploads with an in-flight lock and caches completed paths per
-// clientRequestId (and File instance) so RPC retries reuse the same object.
-export async function uploadTreePhoto(
-  file: File,
-  options: UploadTreePhotoOptions = {},
-): Promise<string> {
-  if (!(file instanceof File)) {
-    throw new ParticipantApiError('validation', 'File foto tidak valid.')
-  }
-
-  if (!ALLOWED_PHOTO_MIME_TYPES.includes(file.type)) {
-    throw new ParticipantApiError(
-      'validation',
-      'Format foto tidak didukung. Gunakan file JPEG, PNG, atau WebP.',
-    )
-  }
-
-  const extension = MIME_TO_EXTENSION[file.type]
-  if (!extension) {
-    throw new ParticipantApiError(
-      'validation',
-      'Ekstensi foto tidak dapat ditentukan dari tipe MIME.',
-    )
-  }
-
-  if (file.size <= 0) {
-    throw new ParticipantApiError('validation', 'File foto kosong.')
-  }
-
-  if (file.size > MAX_PHOTO_SIZE_BYTES) {
-    throw new ParticipantApiError('validation', 'Ukuran foto melebihi batas maksimal 10 MB.')
-  }
-
-  const rawReqId = options.clientRequestId?.trim() ?? ''
-  let normalizedReqId: string | null = null
-  if (rawReqId.length > 0) {
-    if (!UUID_PATTERN.test(rawReqId)) {
-      throw new ParticipantApiError('validation', 'ID permintaan tidak valid.')
-    }
-    normalizedReqId = rawReqId
-  }
-
-  if (normalizedReqId) {
-    const cachedByReq = uploadedPhotoPathsByRequestId.get(normalizedReqId)
-    if (cachedByReq) {
-      return cachedByReq
-    }
-    const inFlightByReq = inFlightUploadsByKey.get(normalizedReqId)
-    if (inFlightByReq) {
-      return inFlightByReq
-    }
-  }
-
-  const cachedPath = uploadedPhotoPathsByFile.get(file)
-  if (cachedPath) {
-    if (normalizedReqId) {
-      uploadedPhotoPathsByRequestId.set(normalizedReqId, cachedPath)
-    }
-    return cachedPath
-  }
-
-  const inFlightByFile = inFlightUploadsByFile.get(file)
-  if (inFlightByFile) {
-    const resolvedPath = await inFlightByFile
-    if (normalizedReqId) {
-      uploadedPhotoPathsByRequestId.set(normalizedReqId, resolvedPath)
-    }
-    return resolvedPath
-  }
-
-  if (typeof crypto === 'undefined' || typeof crypto.randomUUID !== 'function') {
-    throw new ParticipantApiError(
-      'upload',
-      'Browser tidak mendukung pembuatan ID foto acak yang aman (HTTPS diperlukan).',
-    )
-  }
-
-  const uploadPromise = (async () => {
-    const storagePath = `${PHOTO_PATH_PREFIX}${crypto.randomUUID()}.${extension}`
-    const client = getClient('upload')
-
-    const { data, error } = await client.storage
-      .from(TREE_PHOTOS_BUCKET)
-      .upload(storagePath, file, {
-        upsert: false,
-        contentType: file.type,
-      })
-
-    if (error || !data?.path) {
-      throw new ParticipantApiError(
-        'upload',
-        formatFriendlyErrorMessage(
-          error?.message || 'Path penyimpanan tidak dikembalikan.',
-          'Gagal mengunggah foto ke penyimpanan',
-        ),
-      )
-    }
-
-    uploadedPhotoPathsByFile.set(file, data.path)
-    if (normalizedReqId) {
-      uploadedPhotoPathsByRequestId.set(normalizedReqId, data.path)
-    }
-    return data.path
-  })()
-
-  inFlightUploadsByFile.set(file, uploadPromise)
-  if (normalizedReqId) {
-    inFlightUploadsByKey.set(normalizedReqId, uploadPromise)
-  }
-
-  try {
-    return await uploadPromise
-  } finally {
-    inFlightUploadsByFile.delete(file)
-    if (normalizedReqId && inFlightUploadsByKey.get(normalizedReqId) === uploadPromise) {
-      inFlightUploadsByKey.delete(normalizedReqId)
-    }
-  }
-}
-
-// Submits one tree record strictly through RPC `submit_tree` (no direct INSERT to public.trees).
-export async function submitTree(input: SubmitTreeInput): Promise<SubmitTreeResult> {
-  const payload = validateAndNormalizeSubmitInput(input)
-  const client = getClient('rpc')
-
-  const { data, error } = await client.rpc('submit_tree', {
-    p_full_name: payload.fullName,
-    p_nim: payload.nim,
-    p_study_program: payload.studyProgram,
-    p_species_common_name: payload.speciesCommonName,
-    p_latitude: payload.latitude,
-    p_longitude: payload.longitude,
-    p_accuracy_meters: payload.accuracyMeters,
-    p_gps_captured_at: payload.gpsCapturedAt,
-    p_planted_at: payload.plantedAt,
-    p_photo_storage_path: payload.photoStoragePath,
-    p_notes: payload.notes,
-    p_client_request_id: payload.clientRequestId,
-    p_photo_sha256: payload.photoSha256,
-  })
-
-  if (error) {
+function getSubmitTreeEndpointConfig(): { endpoint: string; anonKey: string } {
+  if (!env.isSupabaseConfigured || !env.supabaseUrl || !env.supabaseAnonKey) {
     throw new ParticipantApiError(
       'rpc',
-      formatFriendlyErrorMessage(error.message, 'Gagal menyimpan dokumentasi pohon'),
-      error.code,
+      'Client Supabase belum dikonfigurasi. Atur VITE_SUPABASE_URL dan VITE_SUPABASE_ANON_KEY terlebih dahulu.',
+    )
+  }
+  return {
+    endpoint: `${env.supabaseUrl.replace(/\/+$/, '')}${SUBMIT_TREE_FUNCTION_PATH}`,
+    anonKey: env.supabaseAnonKey,
+  }
+}
+
+function buildEdgeFunctionHeaders(anonKey: string): Record<string, string> {
+  if (anonKey.startsWith('sb_publishable_')) {
+    return { apikey: anonKey }
+  }
+  return {
+    apikey: anonKey,
+    Authorization: `Bearer ${anonKey}`,
+  }
+}
+
+function formatRetryAfterHint(retryAfterHeader: string | null): string {
+  const seconds = Number(retryAfterHeader)
+  if (!Number.isFinite(seconds) || seconds <= 0) return ''
+  if (seconds >= 120) {
+    return ` Coba lagi sekitar ${Math.ceil(seconds / 60)} menit.`
+  }
+  return ` Coba lagi dalam ${Math.ceil(seconds)} detik.`
+}
+
+function classifyHttpErrorKind(status: number, code?: string): ParticipantApiErrorKind {
+  if (code?.startsWith('photo_') || status === 413) {
+    return 'upload'
+  }
+  if (status === 400 || status === 415) {
+    return 'validation'
+  }
+  return 'rpc'
+}
+
+// Submits photo and metadata atomically through the submit-tree Edge Function
+// (no direct Storage upload and no direct client RPC call to submit_tree).
+export async function submitTree(input: SubmitTreeInput): Promise<SubmitTreeResult> {
+  const { payload, photoFile } = validateAndNormalizeSubmitInput(input)
+  const { endpoint, anonKey } = getSubmitTreeEndpointConfig()
+
+  const formData = new FormData()
+  formData.set('payload', JSON.stringify(payload))
+  formData.set('photo', photoFile, photoFile.name)
+
+  const controller = new AbortController()
+  const timeoutId = globalThis.setTimeout(() => controller.abort(), SUBMIT_REQUEST_TIMEOUT_MS)
+
+  let response: Response
+  try {
+    response = await fetch(endpoint, {
+      method: 'POST',
+      headers: buildEdgeFunctionHeaders(anonKey),
+      body: formData,
+      signal: controller.signal,
+    })
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      throw new ParticipantApiError(
+        'rpc',
+        'Waktu pengiriman habis karena koneksi lambat. Kirim ulang untuk memeriksa status dokumentasi Anda.',
+        'request_timeout',
+      )
+    }
+    throw new ParticipantApiError(
+      'rpc',
+      formatFriendlyErrorMessage(
+        error instanceof Error ? error.message : 'Network request failed',
+        'Gagal mengirim dokumentasi pohon',
+      ),
+    )
+  } finally {
+    globalThis.clearTimeout(timeoutId)
+  }
+
+  let body: Record<string, unknown> | null = null
+  try {
+    const parsed: unknown = await response.json()
+    if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
+      body = parsed as Record<string, unknown>
+    }
+  } catch {
+    body = null
+  }
+
+  if (!response.ok) {
+    const code = typeof body?.code === 'string' && body.code.length > 0 ? body.code : undefined
+    const rawError =
+      typeof body?.error === 'string' && body.error.trim().length > 0
+        ? sanitizeErrorMessage(body.error.trim())
+        : 'Server gagal memproses pengiriman dokumentasi.'
+    const retryHint =
+      response.status === 429 ? formatRetryAfterHint(response.headers.get('retry-after')) : ''
+    throw new ParticipantApiError(
+      classifyHttpErrorKind(response.status, code),
+      `${rawError}${retryHint}`,
+      code,
+      response.status,
     )
   }
 
-  const created = data?.[0]
-  if (!created || !created.tracking_code || !created.status || !created.created_at) {
+  const trackingCode = typeof body?.tracking_code === 'string' ? body.tracking_code : ''
+  const rawStatus = typeof body?.status === 'string' ? body.status : ''
+  const createdAt = typeof body?.created_at === 'string' ? body.created_at : ''
+
+  if (
+    !trackingCode ||
+    !VALID_TREE_STATUSES.has(rawStatus as TreeStatus) ||
+    !createdAt
+  ) {
     throw new ParticipantApiError(
       'rpc',
       'Server tidak mengembalikan konfirmasi Kode Pelacakan. Silakan coba kirim ulang.',
@@ -447,9 +393,9 @@ export async function submitTree(input: SubmitTreeInput): Promise<SubmitTreeResu
   }
 
   return {
-    trackingCode: created.tracking_code,
-    status: created.status,
-    createdAt: created.created_at,
+    trackingCode,
+    status: rawStatus as TreeStatus,
+    createdAt,
   }
 }
 

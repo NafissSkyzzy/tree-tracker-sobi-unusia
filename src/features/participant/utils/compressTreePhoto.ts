@@ -1,6 +1,7 @@
 import {
   ALLOWED_PHOTO_MIME_TYPES,
   MAX_PHOTO_SIZE_BYTES,
+  MAX_UPLOAD_PHOTO_SIZE_BYTES,
 } from '../constants/formOptions'
 
 export type PhotoCompressionErrorCode =
@@ -38,9 +39,9 @@ export interface CompressedPhotoResult {
   wasResized: boolean
 }
 
-// Keep input and output size limits distinct while respecting the 10 MB Storage bucket cap.
+// Keep raw input cap at 10 MB while enforcing the 3 MB submit-tree Edge Function cap on output.
 export const MAX_INPUT_PHOTO_BYTES = MAX_PHOTO_SIZE_BYTES
-export const MAX_OUTPUT_PHOTO_BYTES = MAX_PHOTO_SIZE_BYTES
+export const MAX_OUTPUT_PHOTO_BYTES = MAX_UPLOAD_PHOTO_SIZE_BYTES
 
 export const PHOTO_COMPRESSION_CONFIG = {
   maxDimension: 1600,

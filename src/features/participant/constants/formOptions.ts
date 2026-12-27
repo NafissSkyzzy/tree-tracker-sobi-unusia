@@ -23,6 +23,8 @@ export const ALLOWED_PHOTO_MIME_TYPES: readonly string[] = [
 ]
 
 export const MAX_PHOTO_SIZE_BYTES = 10 * 1024 * 1024
+// Edge Function `submit-tree` enforces a 3 MB ceiling on the uploaded (compressed) photo.
+export const MAX_UPLOAD_PHOTO_SIZE_BYTES = 3 * 1024 * 1024
 
 // Maximum acceptable horizontal GPS accuracy in meters; adjust if field conditions require it.
 export const MAX_GPS_ACCURACY_METERS = 30

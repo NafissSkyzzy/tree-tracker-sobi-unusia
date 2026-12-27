@@ -13,21 +13,18 @@ import { Link } from 'react-router-dom'
 import { z } from 'zod'
 import type { SubmitTreeResult, TreeStatus } from '@/types'
 import {
-  clearUploadedPhotoPath,
   computePhotoSha256,
   generateClientRequestId,
   isRequestFingerprintMismatchError,
   MAX_GPS_AGE_MS,
-  ParticipantApiError,
   submitTree,
-  uploadTreePhoto,
 } from '../api/participantTreesApi'
 import { FieldCanopyHero } from '../components/FieldCanopyHero'
 import { FieldStepCard } from '../components/FieldStepCard'
 import {
   ALLOWED_PHOTO_MIME_TYPES,
   MAX_GPS_ACCURACY_METERS,
-  MAX_PHOTO_SIZE_BYTES,
+  MAX_UPLOAD_PHOTO_SIZE_BYTES,
   PLANTED_AT_MAX_DATE,
   PLANTED_AT_MIN_DATE,
   STUDY_PROGRAM_OPTIONS,
@@ -325,7 +322,7 @@ const treeSubmissionSchema = z.object({
 type FormFieldKey = keyof z.infer<typeof treeSubmissionSchema> | 'gps' | 'photo'
 type FieldErrors = Partial<Record<FormFieldKey, string>>
 type GeoStatus = 'idle' | 'locating' | 'captured' | 'error'
-type SubmitPhase = 'idle' | 'uploading' | 'submitting'
+type SubmitPhase = 'idle' | 'submitting'
 
 const GPS_STATUS_META: Record<GeoStatus, { label: string; className: string; marker: string }> = {
   idle: { label: 'Belum diambil', className: 'kv-badge-neutral', marker: 'o' },
@@ -372,16 +369,6 @@ function getGeolocationErrorMessage(error: GeolocationPositionError): string {
   return 'Gagal mengambil koordinat GPS. Pastikan layanan lokasi aktif lalu coba lagi.'
 }
 
-function shouldResetUploadedPhotoCache(error: unknown): boolean {
-  if (!(error instanceof ParticipantApiError)) return false
-  if (error.kind === 'validation' && /path foto/i.test(error.message)) return true
-  if (error.kind === 'rpc') {
-    if (error.code === '23505' && /foto ini sudah digunakan/i.test(error.message)) return true
-    if (/foto belum ditemukan/i.test(error.message)) return true
-  }
-  return false
-}
-
 export function ParticipantNewTreePage() {
   const [initialDraftState] = useState<LoadedDraftState>(() => loadParticipantDraft())
   const [draftNoticeDismissed, setDraftNoticeDismissed] = useState(false)
@@ -422,7 +409,6 @@ export function ParticipantNewTreePage() {
   const [photoMeta, setPhotoMeta] = useState<Omit<CompressedPhotoResult, 'file'> | null>(null)
   const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string | null>(null)
   const [isCompressingPhoto, setIsCompressingPhoto] = useState(false)
-  const [uploadedPhotoPath, setUploadedPhotoPath] = useState<string | null>(null)
 
   const isMountedRef = useRef(true)
   const photoPreviewUrlRef = useRef<string | null>(null)
@@ -559,11 +545,7 @@ export function ParticipantNewTreePage() {
   }
 
   function clearCurrentPhotoState() {
-    if (photoFile || requestIdentityRef.current.clientRequestId) {
-      clearUploadedPhotoPath(photoFile, requestIdentityRef.current.clientRequestId)
-    }
     revokeActivePreviewUrl()
-    setUploadedPhotoPath(null)
     setPhotoFile(null)
     setPhotoMeta(null)
     setPhotoPreviewUrl(null)
@@ -936,8 +918,8 @@ export function ParticipantNewTreePage() {
       nextErrors.photo = 'Ambil atau pilih foto pohon terlebih dahulu.'
     } else if (!ALLOWED_PHOTO_MIME_TYPES.includes(photoFile.type)) {
       nextErrors.photo = 'Format foto hasil kompresi tidak didukung. Pilih foto JPEG, PNG, atau WebP lain.'
-    } else if (photoFile.size <= 0 || photoFile.size > MAX_PHOTO_SIZE_BYTES) {
-      nextErrors.photo = 'Ukuran foto harus lebih dari 0 B dan maksimal 10 MB.'
+    } else if (photoFile.size <= 0 || photoFile.size > MAX_UPLOAD_PHOTO_SIZE_BYTES) {
+      nextErrors.photo = 'Ukuran foto hasil kompresi harus lebih dari 0 B dan maksimal 3 MB.'
     }
 
     if (
@@ -959,7 +941,7 @@ export function ParticipantNewTreePage() {
     setSubmitError(null)
     submittingRef.current = true
     setIsSubmitting(true)
-    setSubmitPhase('uploading')
+    setSubmitPhase('submitting')
 
     const normalizedNotes = result.data.notes ? result.data.notes : null
     let photoSha256: string
@@ -990,9 +972,6 @@ export function ParticipantNewTreePage() {
         requestIdentityRef.current = { clientRequestId: activeClientRequestId, signature: nextSignature }
         setSubmissionSignature(nextSignature)
       } else {
-        if (prevIdentity.clientRequestId) {
-          clearUploadedPhotoPath(photoFile, prevIdentity.clientRequestId)
-        }
         activeClientRequestId = generateClientRequestId()
         requestIdentityRef.current = { clientRequestId: activeClientRequestId, signature: nextSignature }
         setClientRequestId(activeClientRequestId)
@@ -1009,23 +988,6 @@ export function ParticipantNewTreePage() {
       return
     }
 
-    let storagePath: string
-    try {
-      storagePath = await uploadTreePhoto(photoFile, { clientRequestId: activeClientRequestId })
-      if (!isMountedRef.current) return
-      setUploadedPhotoPath(storagePath)
-    } catch (error) {
-      if (!isMountedRef.current) return
-      setSubmitError(
-        formatSubmitErrorMessage(error, 'Gagal mengunggah foto. Pengiriman belum dilakukan.'),
-      )
-      submittingRef.current = false
-      setIsSubmitting(false)
-      setSubmitPhase('idle')
-      return
-    }
-
-    setSubmitPhase('submitting')
     try {
       const created = await submitTree({
         fullName: result.data.fullName,
@@ -1039,10 +1001,9 @@ export function ParticipantNewTreePage() {
         },
         gpsCapturedAt,
         plantedAt: result.data.plantedAt,
-        photoStoragePath: storagePath,
+        photoFile,
         notes: normalizedNotes,
         clientRequestId: activeClientRequestId,
-        photoSha256,
       })
 
       if (!isMountedRef.current) return
@@ -1053,21 +1014,15 @@ export function ParticipantNewTreePage() {
       if (!isMountedRef.current) return
       const msg = formatSubmitErrorMessage(error, 'Gagal menyimpan dokumentasi.')
       if (isRequestFingerprintMismatchError(error)) {
-        clearUploadedPhotoPath(photoFile, activeClientRequestId)
-        setUploadedPhotoPath(null)
         requestIdentityRef.current = { clientRequestId: null, signature: null }
         setClientRequestId(null)
         setSubmissionSignature(null)
         setSubmitError(
           `${msg} ID permintaan sudah diperbarui; periksa ulang data Anda lalu tekan kirim sekali lagi.`,
         )
-      } else if (shouldResetUploadedPhotoCache(error)) {
-        clearUploadedPhotoPath(photoFile, activeClientRequestId)
-        setUploadedPhotoPath(null)
-        setSubmitError(`${msg} Silakan coba kirim ulang.`)
       } else {
         setSubmitError(
-          `${msg} Foto sudah terunggah dan akan dipakai ulang saat Anda mencoba kirim lagi.`,
+          `${msg} Data dan foto Anda tetap tersimpan di halaman ini; coba kirim ulang untuk memeriksa atau melanjutkan pengiriman.`,
         )
       }
     } finally {
@@ -1196,13 +1151,9 @@ export function ParticipantNewTreePage() {
 
   const submitButtonLabel = isCompressingPhoto
     ? 'Mengompresi foto...'
-    : submitPhase === 'uploading'
-      ? 'Mengunggah foto...'
-      : submitPhase === 'submitting'
-        ? 'Menyimpan data...'
-        : uploadedPhotoPath
-          ? 'Kirim ulang dokumentasi'
-          : 'Kirim dokumentasi'
+    : submitPhase === 'submitting'
+      ? 'Mengirim dokumentasi...'
+      : 'Kirim dokumentasi'
 
   const photoSavingsPercent =
     photoMeta && photoMeta.compressedSizeBytes < photoMeta.originalSizeBytes
@@ -1573,7 +1524,7 @@ export function ParticipantNewTreePage() {
         <FieldStepCard
           stepNumber="04"
           title="Foto pohon"
-          description="Format JPEG, PNG, atau WebP (maks. 10 MB, maks. 25 MP). HEIC/HEIF belum didukung langsung. Otomatis dikompresi (maks. 1600 px) sebelum diunggah."
+          description="Format JPEG, PNG, atau WebP (input maks. 10 MB, hasil kompresi maks. 3 MB, maks. 25 MP). HEIC/HEIF belum didukung langsung. Otomatis dikompresi (maks. 1600 px) sebelum dikirim."
         >
           {isCompressingPhoto ? (
             <div
@@ -1610,9 +1561,6 @@ export function ParticipantNewTreePage() {
                     <span className="kv-mono min-w-0 truncate text-xs font-medium text-[var(--kv-ink)]">
                       {photoFile.name}
                     </span>
-                    {uploadedPhotoPath ? (
-                      <span className="kv-badge kv-badge-forest">Terunggah</span>
-                    ) : null}
                   </div>
                   {photoMeta && photoSizeSummary ? (
                     <p className="kv-mono flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.6875rem] font-medium text-[var(--kv-ink-muted)] tabular-nums">
