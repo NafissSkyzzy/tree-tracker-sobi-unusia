@@ -13,11 +13,9 @@ export function ParticipantShell() {
   const normalizedPath = pathname.replace(/\/+$/, '')
   const isFocusedFormRoute = normalizedPath === '/participant/new'
   const isRecordsRoute = normalizedPath === '/participant/records'
-  const hideTopHeader =
-    isFocusedFormRoute ||
-    normalizedPath === '/participant/map' ||
-    isRecordsRoute
-  const hideBottomNav = isFocusedFormRoute || isRecordsRoute
+  const isMapRoute = normalizedPath === '/participant/map'
+  const hideTopHeader = isFocusedFormRoute || isMapRoute || isRecordsRoute
+  const hideBottomNav = isFocusedFormRoute || isRecordsRoute || isMapRoute
 
   return (
     <div className="flex min-h-dvh flex-col bg-canvas text-ink">

@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'r
 import {
   Camera,
   Check,
-  ChevronDown,
   Copy,
   Crosshair,
   Image as ImageIcon,
@@ -11,6 +10,7 @@ import {
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { z } from 'zod'
+import { DatePicker, Select } from '@/components/ui'
 import type { SubmitTreeResult, TreeStatus } from '@/types'
 import {
   computePhotoSha256,
@@ -1268,34 +1268,27 @@ export function ParticipantNewTreePage() {
               >
                 Program studi <span className="text-[var(--kv-error)]" aria-hidden="true">*</span>
               </label>
-              <div className="relative">
-                <select
-                  id="study-program"
-                  required
-                  aria-required="true"
-                  disabled={isSubmitting}
-                  value={studyProgram}
-                  onChange={(event) => {
-                    setStudyProgram(event.target.value)
-                    clearFieldError('studyProgram')
-                  }}
-                  aria-invalid={Boolean(errors.studyProgram)}
-                  aria-describedby={errors.studyProgram ? 'study-program-error' : undefined}
-                  className={`kv-control appearance-none py-2.5 pl-3.5 pr-10 ${errors.studyProgram ? 'kv-control-error' : ''}`}
-                >
-                  <option value="">Pilih program studi</option>
-                  {STUDY_PROGRAM_OPTIONS.map((program) => (
-                    <option key={program} value={program}>
-                      {program}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown
-                  aria-hidden="true"
-                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--kv-forest)]"
-                  strokeWidth={2.5}
-                />
-              </div>
+              <Select
+                id="study-program"
+                variant="canopy"
+                required
+                aria-required="true"
+                disabled={isSubmitting}
+                value={studyProgram}
+                hasError={Boolean(errors.studyProgram)}
+                aria-describedby={errors.studyProgram ? 'study-program-error' : undefined}
+                onValueChange={(nextValue) => {
+                  setStudyProgram(nextValue)
+                  clearFieldError('studyProgram')
+                }}
+              >
+                <option value="">Pilih program studi</option>
+                {STUDY_PROGRAM_OPTIONS.map((program) => (
+                  <option key={program} value={program}>
+                    {program}
+                  </option>
+                ))}
+              </Select>
               {errors.studyProgram ? (
                 <p
                   id="study-program-error"
@@ -1326,36 +1319,29 @@ export function ParticipantNewTreePage() {
               >
                 Jenis pohon <span className="text-[var(--kv-error)]" aria-hidden="true">*</span>
               </label>
-              <div className="relative">
-                <select
-                  id="species-common-name"
-                  required
-                  aria-required="true"
-                  disabled={isSubmitting}
-                  value={speciesCommonName}
-                  onChange={(event) => {
-                    setSpeciesCommonName(event.target.value)
-                    clearFieldError('speciesCommonName')
-                  }}
-                  aria-invalid={Boolean(errors.speciesCommonName)}
-                  aria-describedby={
-                    errors.speciesCommonName ? 'species-common-name-error' : undefined
-                  }
-                  className={`kv-control appearance-none py-2.5 pl-3.5 pr-10 ${errors.speciesCommonName ? 'kv-control-error' : ''}`}
-                >
-                  <option value="">Pilih jenis pohon</option>
-                  {TREE_SPECIES_OPTIONS.map((species) => (
-                    <option key={species} value={species}>
-                      {species}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown
-                  aria-hidden="true"
-                  className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--kv-forest)]"
-                  strokeWidth={2.5}
-                />
-              </div>
+              <Select
+                id="species-common-name"
+                variant="canopy"
+                required
+                aria-required="true"
+                disabled={isSubmitting}
+                value={speciesCommonName}
+                hasError={Boolean(errors.speciesCommonName)}
+                aria-describedby={
+                  errors.speciesCommonName ? 'species-common-name-error' : undefined
+                }
+                onValueChange={(nextValue) => {
+                  setSpeciesCommonName(nextValue)
+                  clearFieldError('speciesCommonName')
+                }}
+              >
+                <option value="">Pilih jenis pohon</option>
+                {TREE_SPECIES_OPTIONS.map((species) => (
+                  <option key={species} value={species}>
+                    {species}
+                  </option>
+                ))}
+              </Select>
               {errors.speciesCommonName ? (
                 <p
                   id="species-common-name-error"
@@ -1374,22 +1360,22 @@ export function ParticipantNewTreePage() {
               >
                 Tanggal penanaman <span className="text-[var(--kv-error)]" aria-hidden="true">*</span>
               </label>
-              <input
+              <DatePicker
                 id="planted-at"
-                type="date"
+                variant="canopy"
                 min={PLANTED_AT_MIN_DATE}
                 max={PLANTED_AT_MAX_DATE}
                 required
                 aria-required="true"
                 disabled={isSubmitting}
                 value={plantedAt}
-                onChange={(event) => {
-                  setPlantedAt(event.target.value)
+                hasError={Boolean(errors.plantedAt)}
+                placeholder="Pilih tanggal tanam"
+                aria-describedby={errors.plantedAt ? 'planted-at-error' : undefined}
+                onChange={(nextDate) => {
+                  setPlantedAt(nextDate)
                   clearFieldError('plantedAt')
                 }}
-                aria-invalid={Boolean(errors.plantedAt)}
-                aria-describedby={errors.plantedAt ? 'planted-at-error' : undefined}
-                className={`kv-control px-3.5 py-2.5 tabular-nums ${errors.plantedAt ? 'kv-control-error' : ''}`}
               />
               {errors.plantedAt ? (
                 <p id="planted-at-error" role="alert" className="text-xs font-bold text-[var(--kv-error)]">
@@ -1646,49 +1632,6 @@ export function ParticipantNewTreePage() {
           ) : null}
         </FieldStepCard>
 
-        <FieldStepCard
-          stepNumber="05"
-          title="Catatan lapangan"
-          badge={<span className="kv-badge kv-badge-neutral">Opsional</span>}
-        >
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <label
-                htmlFor="notes"
-                className="block text-sm font-extrabold text-[var(--kv-ink)]"
-              >
-                Kondisi atau patokan lokasi
-              </label>
-              <span
-                id="notes-counter"
-                className="kv-mono text-[0.75rem] font-medium tabular-nums text-[var(--kv-ink-muted)]"
-              >
-                {notes.length}/1000
-              </span>
-            </div>
-            <textarea
-              id="notes"
-              rows={3}
-              maxLength={1000}
-              disabled={isSubmitting}
-              value={notes}
-              onChange={(event) => {
-                setNotes(event.target.value)
-                clearFieldError('notes')
-              }}
-              placeholder="Kondisi tanah, kemiringan, pengairan, atau patokan lokasi terdekat..."
-              aria-invalid={Boolean(errors.notes)}
-              aria-describedby={errors.notes ? 'notes-counter notes-error' : 'notes-counter'}
-              className={`kv-control resize-y px-3.5 py-2.5 ${errors.notes ? 'kv-control-error' : ''}`}
-            />
-            {errors.notes ? (
-              <p id="notes-error" role="alert" className="text-xs font-bold text-[var(--kv-error)]">
-                {errors.notes}
-              </p>
-            ) : null}
-          </div>
-        </FieldStepCard>
-
         <section className="kv-leaf-tile space-y-4 p-5" aria-labelledby="summary-heading">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--kv-border)] pb-3">
             <h2
@@ -1762,12 +1705,6 @@ export function ParticipantNewTreePage() {
                   : photoFile
                     ? `${photoFile.name}${photoSizeSummary ? ` (${photoSizeSummary})` : ''}`
                     : 'Belum dipilih'}
-              </dd>
-            </div>
-            <div className="min-w-0 sm:col-span-2">
-              <dt className="text-xs font-extrabold text-[var(--kv-ink-muted)]">Catatan</dt>
-              <dd className="mt-0.5 break-words font-semibold text-[var(--kv-ink-secondary)]">
-                {notes.trim() || 'Tidak ada catatan'}
               </dd>
             </div>
           </dl>

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Check, ChevronDown, Copy, Loader2 } from 'lucide-react'
+import { Check, Copy, Loader2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { z } from 'zod'
+import { Select } from '@/components/ui'
 import { FieldStepCard } from '@/features/participant/components/FieldStepCard'
 import { STUDY_PROGRAM_OPTIONS } from '@/features/participant/constants/formOptions'
 import '@/features/participant/styles/canopyField.css'
@@ -752,37 +753,30 @@ export function ParticipantRegisterPage() {
                   Program Studi{' '}
                   <span className="text-[var(--kv-error)]" aria-hidden="true">*</span>
                 </label>
-                <div className="relative">
-                  <select
-                    id="register-study-program"
-                    name="studyProgram"
-                    required
-                    aria-required="true"
-                    disabled={isSubmitting}
-                    value={studyProgram}
-                    onChange={(event) => {
-                      setStudyProgram(event.target.value)
-                      clearFieldError('studyProgram')
-                    }}
-                    aria-invalid={Boolean(errors.studyProgram)}
-                    aria-describedby={
-                      errors.studyProgram ? 'register-study-program-error' : undefined
-                    }
-                    className={`kv-control appearance-none py-2.5 pl-3.5 pr-10 ${errors.studyProgram ? 'kv-control-error' : ''}`}
-                  >
-                    <option value="">Pilih program studi</option>
-                    {STUDY_PROGRAM_OPTIONS.map((program) => (
-                      <option key={program} value={program}>
-                        {program}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown
-                    aria-hidden="true"
-                    className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--kv-forest)]"
-                    strokeWidth={2.5}
-                  />
-                </div>
+                <Select
+                  id="register-study-program"
+                  name="studyProgram"
+                  variant="canopy"
+                  required
+                  aria-required="true"
+                  disabled={isSubmitting}
+                  value={studyProgram}
+                  hasError={Boolean(errors.studyProgram)}
+                  aria-describedby={
+                    errors.studyProgram ? 'register-study-program-error' : undefined
+                  }
+                  onValueChange={(nextValue) => {
+                    setStudyProgram(nextValue)
+                    clearFieldError('studyProgram')
+                  }}
+                >
+                  <option value="">Pilih program studi</option>
+                  {STUDY_PROGRAM_OPTIONS.map((program) => (
+                    <option key={program} value={program}>
+                      {program}
+                    </option>
+                  ))}
+                </Select>
                 {errors.studyProgram ? (
                   <p
                     id="register-study-program-error"

@@ -15,10 +15,10 @@ import {
   Badge,
   Button,
   Card,
+  DatePicker,
   EmptyState,
   ErrorState,
   FormField,
-  Input,
   LoadingState,
   PageHeader,
   Select,
@@ -557,33 +557,33 @@ export function AdminExportPage() {
             label="Tanggal awal tanam"
             error={dateRangeError ?? undefined}
           >
-            <Input
+            <DatePicker
               id="export-planted-from"
-              type="date"
+              clearable
               disabled={isBusy}
               hasError={Boolean(dateRangeError)}
               max={filter.plantedTo || undefined}
               value={filter.plantedFrom}
+              placeholder="Pilih tanggal awal"
               aria-describedby={dateRangeError ? 'export-planted-from-error' : undefined}
-              onChange={(event) =>
-                applyFilter({ ...filter, plantedFrom: event.target.value })
+              onChange={(nextDate) =>
+                applyFilter({ ...filter, plantedFrom: nextDate })
               }
-              className="tabular-nums"
             />
           </FormField>
 
           <FormField id="export-planted-to" label="Tanggal akhir tanam">
-            <Input
+            <DatePicker
               id="export-planted-to"
-              type="date"
+              clearable
               disabled={isBusy}
               hasError={Boolean(dateRangeError)}
               min={filter.plantedFrom || undefined}
               value={filter.plantedTo}
-              onChange={(event) =>
-                applyFilter({ ...filter, plantedTo: event.target.value })
+              placeholder="Pilih tanggal akhir"
+              onChange={(nextDate) =>
+                applyFilter({ ...filter, plantedTo: nextDate })
               }
-              className="tabular-nums"
             />
           </FormField>
         </div>

@@ -23,6 +23,18 @@ export function formatDateTimeId(
 }
 
 /**
+ * Returns today's YYYY-MM-DD calendar date in Asia/Jakarta (WIB, UTC+7)
+ * regardless of the host device timezone.
+ */
+export function getJakartaTodayIso(referenceDate: Date = new Date()): string {
+  const parts = JAKARTA_DATE_FORMATTER.formatToParts(referenceDate)
+  const year = parts.find((part) => part.type === 'year')?.value ?? '1970'
+  const month = parts.find((part) => part.type === 'month')?.value ?? '01'
+  const day = parts.find((part) => part.type === 'day')?.value ?? '01'
+  return `${year}-${month}-${day}`
+}
+
+/**
  * Returns the calendar year and 1-based month in Asia/Jakarta (WIB, UTC+7)
  * regardless of the host device timezone.
  */

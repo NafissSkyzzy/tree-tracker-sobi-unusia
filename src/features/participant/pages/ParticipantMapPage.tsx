@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { AlertTriangle, CheckCircle2, Compass, Loader2, RefreshCw, X } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { env } from '@/config/env'
 import { MapCanopyHero } from '@/features/participant/components/MapCanopyHero'
 import { TREE_SPECIES_OPTIONS } from '@/features/participant/constants/formOptions'
@@ -153,6 +154,29 @@ export function ParticipantMapPage() {
 
   return (
     <div className="kv-field space-y-5">
+      <div className="flex justify-start">
+        <Link
+          to="/"
+          aria-label="Kembali ke beranda"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#D5E7C8] bg-[#FFFDEB] px-4 py-2 text-xs font-bold text-[#123D1B] shadow-[0_2px_0_#B8D5A5] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_4px_0_#B8D5A5] active:translate-y-0 active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#164F20]"
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            className="h-4 w-4"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M19 12H5" />
+            <path d="m12 19-7-7 7-7" />
+          </svg>
+          <span>Beranda</span>
+        </Link>
+      </div>
+
       <MapCanopyHero />
 
       <section aria-label="Ringkasan jumlah pohon di peta" aria-busy={loadStatus === 'loading'}>
