@@ -576,8 +576,8 @@ export function ParticipantRegisterPage() {
                   </span>
                 </button>
               ) : null}
-              <Link to="/participant/new" className="kv-btn-primary w-full sm:w-auto">
-                Catat Pohon Baru
+              <Link to="/" className="kv-btn-primary w-full sm:w-auto">
+                Kembali ke Beranda
               </Link>
             </div>
 
@@ -604,9 +604,6 @@ export function ParticipantRegisterPage() {
             >
               Daftarkan Peserta Lain
             </button>
-            <Link to="/" className="kv-btn-ghost w-full sm:w-auto">
-              Kembali ke Beranda
-            </Link>
           </div>
         </main>
       </div>
@@ -624,15 +621,6 @@ export function ParticipantRegisterPage() {
         className="kv-field mx-auto max-w-2xl space-y-5 px-4 py-6 focus:outline-none sm:px-6 sm:py-8"
       >
         <RegisterCanopyHero mode="form" />
-
-        <nav aria-label="Tautan cepat" className="flex flex-wrap items-center justify-between gap-2">
-          <Link to="/" className="kv-btn-ghost px-2">
-            Kembali ke Beranda
-          </Link>
-          <Link to="/participant/new" className="kv-btn-secondary px-4 text-xs sm:text-sm">
-            Catat Pohon
-          </Link>
-        </nav>
 
         <form noValidate onSubmit={(event) => void handleSubmit(event)} className="space-y-4">
           <FieldStepCard
