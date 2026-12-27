@@ -144,7 +144,7 @@ export function VerifiedTreeMap({
                 color: isSelected ? '#141a16' : '#ffffff',
                 weight: isSelected ? 3 : 2,
                 fillColor: palette.fill,
-                fillOpacity: isSelected ? 1 : 0.9,
+                fillOpacity: 1,
               }}
               eventHandlers={{
                 click: () => onSelectPin(pin.id),

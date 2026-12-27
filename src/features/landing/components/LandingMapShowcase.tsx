@@ -203,7 +203,7 @@ export function LandingMapShowcase({
                   {item.dotColor ? (
                     <span
                       aria-hidden="true"
-                      className="h-2.5 w-2.5 shrink-0 rounded-full border border-[#fffdeb]"
+                      className="h-2.5 w-2.5 shrink-0 rounded-full border border-white"
                       style={{ backgroundColor: item.dotColor }}
                     />
                   ) : null}
@@ -310,7 +310,7 @@ export function LandingMapShowcase({
                 <span key={species} className="inline-flex items-center gap-1.5">
                   <span
                     aria-hidden="true"
-                    className="h-2.5 w-2.5 shrink-0 rounded-full border border-[#fffdeb]"
+                    className="h-2.5 w-2.5 shrink-0 rounded-full border border-white"
                     style={{ backgroundColor: SPECIES_MARKER_COLORS[species].fill }}
                   />
                   {species}
@@ -350,7 +350,7 @@ export function LandingMapShowcase({
                 <div className="flex items-center gap-2">
                   <span
                     aria-hidden="true"
-                    className="h-3 w-3 shrink-0 rounded-full border border-[#fffdeb] ring-1 ring-[#123d1b]/30"
+                    className="h-3 w-3 shrink-0 rounded-full border border-white ring-1 ring-[#123d1b]/30"
                     style={{
                       backgroundColor: SPECIES_MARKER_COLORS[selectedPin.speciesCommonName].fill,
                     }}
@@ -440,7 +440,7 @@ export function LandingMapShowcase({
                           <span className="flex items-center gap-2 text-sm font-extrabold text-[#123d1b]">
                             <span
                               aria-hidden="true"
-                              className="h-2.5 w-2.5 shrink-0 rounded-full border border-[#fffdeb] ring-1 ring-[#123d1b]/30"
+                              className="h-2.5 w-2.5 shrink-0 rounded-full border border-white ring-1 ring-[#123d1b]/30"
                               style={{ backgroundColor: palette.fill }}
                             />
                             {pin.speciesCommonName}

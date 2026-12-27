@@ -1,3 +1,4 @@
+import { SPECIES_MARKER_COLORS } from '@/features/plantings/constants/mapStyles'
 import type { TreeSpecies } from '@/types'
 
 export interface SpeciesInfo {
@@ -64,21 +65,21 @@ export const CONFIRMED_SPECIES: readonly SpeciesInfo[] = [
     roleLabel: 'Pohon peneduh jangka panjang',
     benefit:
       'Tajuknya lebar untuk memberi keteduhan, membantu menyerap polutan udara perkotaan, serta memiliki perakaran kuat yang menjaga kestabilan tanah.',
-    swatchColor: '#174e35',
+    swatchColor: SPECIES_MARKER_COLORS.Mahoni.fill,
   },
   {
     name: 'Sengon',
     roleLabel: 'Penghijauan cepat tumbuh',
     benefit:
       'Tumbuh relatif cepat untuk membantu membentuk tutupan hijau awal serta mendukung perbaikan kesuburan tanah di lahan terbuka.',
-    swatchColor: '#7a4f01',
+    swatchColor: SPECIES_MARKER_COLORS.Sengon.fill,
   },
   {
     name: 'Nangka',
     roleLabel: 'Pohon multifungsi dan pangan',
     benefit:
       'Memberikan naungan sekaligus menghasilkan buah yang bermanfaat bagi warga sekitar dan mendukung keanekaragaman hayati lokal.',
-    swatchColor: '#3f4b43',
+    swatchColor: SPECIES_MARKER_COLORS.Nangka.fill,
   },
 ] as const
 
